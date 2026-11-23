@@ -131,6 +131,9 @@
     ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; }
     .actions { display: flex; flex-direction: column; gap: 8px; }
 
+    .shadow-notice { margin: 10px 0 4px; padding: 9px 11px; border-radius: 9px; background: #fff4e5; border: 1px solid #f3c98b; color: #6b4a00; font-size: 12px; line-height: 1.45; }
+    .shadow-notice b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .pin-tip { margin: 6px 0 2px; font-size: 11.5px; color: var(--muted); }
     details.more { border: 1px solid var(--border); border-radius: 9px; background: var(--panel-2); }
     details.more summary { cursor: pointer; padding: 9px 12px; font-weight: 600; list-style: none; }
     details.more summary::-webkit-details-marker { display: none; }
@@ -187,6 +190,11 @@
           <span class="slider"></span>
         </label>
       </div>
+      <div id="shadowNotice" class="shadow-notice hidden">
+        <b>👁 You're being shadowed</b>
+        <span id="shadowWho">for your workflow audit.</span> Only website names and time are recorded, never what you type, read or click.
+      </div>
+      <div id="pinTip" class="pin-tip hidden">Tip: pin this extension (puzzle icon <b>🧩</b> → pin) so you can always see when the audit is on.</div>
 
       <div id="progressBox">
         <div class="row small" style="margin-bottom:6px">

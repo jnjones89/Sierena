@@ -53,7 +53,8 @@ render_header('Notice to employees');
       The extension is read-only: it does not change anything on your computer.</p>
 
     <h2>When it runs</h2>
-    <p>Only while tracking is turned on, on work computers, during the audit period<?= license_monitoring($license) ? ' and the monthly check-ins that follow' : '' ?>.
+    <p>You will always know when it is on: the extension icon shows <b>ON</b>, it says "You're being shadowed" when you open it,
+      and Chrome shows you a notice each day it runs. Only while tracking is turned on, on work computers, during the audit period<?= license_monitoring($license) ? ' and the monthly check-ins that follow' : '' ?>.
       You can pause it any time with the switch in the extension. You can see what it recorded with <b>Download my data</b>.</p>
 
     <h2>Questions</h2>

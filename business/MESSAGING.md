@@ -67,6 +67,7 @@ Never promise a refund or a money-back guarantee. Buyers agree to this with a ch
 - *Easy to remove: right-click the icon and choose Remove from Chrome. Its data on your computer goes with it.*
 - For teammates: *Your company sees the tools you use, time and repeated tasks, by role. Never what you type, read or send.*
 - CRM check: *Read-only: nothing in your CRM is changed. We keep the numbers only, never names, emails, phone numbers or message text.*
+- While it runs, people always see it: the **ON** badge, "You're being shadowed for [Company]'s workflow audit" in the extension, and a notice once a day. Never hide that it's running.
 - The audit bots' live feed only shows things the extension really saw. Never show "scanning your drive", "reading your email" or anything it doesn't do.
 
 ## Compliance line (always the same)

@@ -32,7 +32,8 @@ render_header('Privacy policy');
       <li>Whether the computer is idle, so idle time is not counted.</li>
       <li>The role and industry you pick, and your settings.</li>
     </ul>
-    <p>The extension does <b>not</b> read page content, emails, messages, documents, files on your computer, passwords, form entries, keystrokes or screenshots. It has no permission to do so: it only uses Chrome's <i>tabs</i>, <i>idle</i> and <i>storage</i> permissions.</p>
+    <p>The extension does <b>not</b> read page content, emails, messages, documents, files on your computer, passwords, form entries, keystrokes or screenshots. It has no permission to do so: it only uses Chrome's <i>tabs</i>, <i>idle</i>, <i>storage</i> and <i>notifications</i> permissions.
+      Notifications are only used to remind you, each day it runs, that the audit is on.</p>
   </section>
 
   <section class="card">

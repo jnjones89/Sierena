@@ -44,6 +44,9 @@ const el = {
   enabledToggle: $('enabledToggle'),
   trackTitle: $('trackTitle'),
   trackSub: $('trackSub'),
+  shadowNotice: $('shadowNotice'),
+  shadowWho: $('shadowWho'),
+  pinTip: $('pinTip'),
   progressBox: $('progressBox'),
   progressText: $('progressText'),
   progressLeft: $('progressLeft'),
@@ -422,6 +425,16 @@ function computeSummary(metrics) {
 }
 
 /** The person's own answers to the 3 optional questions (only what they typed). */
+/** Suggest pinning the icon when it isn't on the toolbar (Chrome 91+). */
+async function showPinTip() {
+  try {
+    const s = chrome.action.getUserSettings ? await chrome.action.getUserSettings() : null;
+    show(el.pinTip, !!s && s.isOnToolbar === false);
+  } catch (e) {
+    show(el.pinTip, false);
+  }
+}
+
 function teamNotes() {
   const t = profile.teamNotes || {};
   const notes = {
@@ -987,7 +1000,7 @@ function render() {
     el.trackTitle.textContent = 'Tracking is off';
     el.trackSub.textContent = 'Turn it on to continue.';
   } else if (status.tracking) {
-    el.trackTitle.textContent = 'Tracking';
+    el.trackTitle.textContent = 'Audit is on';
     el.trackSub.textContent = 'Work like normal.';
   } else {
     el.trackTitle.textContent = 'Paused';
@@ -996,6 +1009,12 @@ function render() {
         ? "Paused while you're away."
         : 'Paused while Chrome is in the background.';
   }
+
+  // Always make it obvious that the audit is recording, and for whom.
+  const company = profile.access && profile.access.company;
+  el.shadowWho.textContent = company ? `for ${company}'s workflow audit.` : 'for your workflow audit.';
+  show(el.shadowNotice, !!status.enabled);
+  showPinTip();
 
   if (liteRunning) {
     const pct = Math.min(100, Math.round((totalSeconds / target) * 100));

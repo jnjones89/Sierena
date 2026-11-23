@@ -65,7 +65,8 @@ function defaultRuntime() {
     visitSeconds: 0,
     idleState: 'active',
     windowFocused: true,
-    focusedWindowId: null
+    focusedWindowId: null,
+    noticeDay: null
   };
 }
 
@@ -107,6 +108,7 @@ async function saveState(state) {
 
 /** Save, after checking whether the free audit just finished. */
 async function persist(state) {
+  maybeDailyNotice(state);
   const finished = checkLiteComplete(state, Date.now());
   await saveState(state);
   if (finished) await updateBadge(state);
@@ -178,6 +180,40 @@ function tabDomain(tab) {
 /* Badge                                                               */
 /* ------------------------------------------------------------------ */
 
+/** "Acme's" for team audits, "your" for a personal free audit. */
+function auditOwner(state) {
+  const company = state.profile && state.profile.access && state.profile.access.company;
+  return company ? `${company}'s` : 'your';
+}
+
+function localDay(ts = Date.now()) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+/** A visible reminder that the audit is on: when it's turned on, and once a day when work starts. */
+function showAuditNotice(state, started) {
+  try {
+    chrome.notifications.create('swa-audit-on', {
+      type: 'basic',
+      iconUrl: 'icons/icon128.png',
+      title: started ? 'Workflow audit started' : 'Workflow audit is on today',
+      message: `You're being shadowed for ${auditOwner(state)} workflow audit. Only website names and time are recorded, never what you type. Click the extension icon to pause.`,
+      priority: 0
+    });
+  } catch (e) {
+    console.error('[ShadowAudit] notice failed', e);
+  }
+}
+
+function maybeDailyNotice(state) {
+  if (!state.settings.enabled || state.runtime.idleState !== 'active') return;
+  const today = localDay();
+  if (state.runtime.noticeDay === today) return;
+  state.runtime.noticeDay = today;
+  showAuditNotice(state, false);
+}
+
 async function updateBadge(state) {
   const enabled = state.settings.enabled;
   const done = !enabled && liteIsUsed(state);
@@ -187,12 +223,13 @@ async function updateBadge(state) {
       await chrome.action.setBadgeTextColor({ color: '#ffffff' });
     }
     await chrome.action.setBadgeText({ text: enabled ? 'ON' : done ? 'DONE' : '' });
+    const who = auditOwner(state);
     await chrome.action.setTitle({
       title: enabled
-        ? 'Workflow Shadow Audit — tracking ON'
+        ? `You're being shadowed for ${who} workflow audit. Website names and time are recorded, never what you type. Click to pause.`
         : done
-          ? 'Workflow Shadow Audit — your results are ready'
-          : 'Workflow Shadow Audit — tracking OFF'
+          ? 'Workflow Shadow Audit: your results are ready'
+          : 'Workflow Shadow Audit is paused. Nothing is being recorded.'
     });
   } catch (e) {
     console.error('[ShadowAudit] badge update failed', e);
@@ -512,6 +549,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             state.trial.startedAt = new Date().toISOString();
           }
           if (enabled) {
+            state.runtime.noticeDay = localDay();
+            showAuditNotice(state, true);
             state.runtime.idleState = await queryIdleState();
             state.runtime.lastSwitchAt = null;
             await resyncContext(state, { countAsSwitch: false });

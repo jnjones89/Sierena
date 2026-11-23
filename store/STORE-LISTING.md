@@ -54,6 +54,7 @@ Shows the user how their working time is spread across websites, so they can fin
 - `tabs`: Reads the address of the active tab to record its domain name only (the path and query are removed immediately), so the audit can measure time per website.
 - `idle`: Pauses the timer when the computer is idle, so idle time is not counted as work.
 - `storage`: Saves the audit (domain names, time and settings) on the user's computer.
+- `notifications`: Shows the user a notice when the audit starts and once a day while it runs, so they always know it is recording. It shows nothing else.
 
 **Remote code:** No, I am not using remote code.
 
