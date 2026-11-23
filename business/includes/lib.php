@@ -191,15 +191,16 @@ function ensure_schema(PDO $pdo): void
         bottleneck VARCHAR(80) NOT NULL DEFAULT '',
         agent VARCHAR(80) NOT NULL DEFAULT '',
         task VARCHAR(300) NOT NULL DEFAULT '',
+        marketing_opt_in INT NOT NULL DEFAULT 0,
         created_at VARCHAR(32) NOT NULL
     )$suffix");
 
-    foreach (['industry' => 'VARCHAR(40)', 'bottleneck' => 'VARCHAR(80)', 'agent' => 'VARCHAR(80)', 'task' => 'VARCHAR(300)'] as $col => $type) {
+    foreach (['industry' => 'VARCHAR(40)', 'bottleneck' => 'VARCHAR(80)', 'agent' => 'VARCHAR(80)', 'task' => 'VARCHAR(300)', 'marketing_opt_in' => 'INT'] as $col => $type) {
         try {
             $pdo->query("SELECT $col FROM leads LIMIT 1");
         } catch (PDOException $e) {
             try {
-                $pdo->exec("ALTER TABLE leads ADD COLUMN $col $type NOT NULL DEFAULT ''");
+                $pdo->exec("ALTER TABLE leads ADD COLUMN $col $type NOT NULL DEFAULT " . ($type === 'INT' ? '0' : "''"));
             } catch (PDOException $e2) {
                 // leads table is created below with the columns
             }
@@ -498,6 +499,22 @@ function find_license_by_id(int $id): ?array
     $stmt = db()->prepare('SELECT * FROM licenses WHERE id = ?');
     $stmt->execute([$id]);
     return $stmt->fetch() ?: null;
+}
+
+/** True when online payments are set up (Stripe key and every plan's Price ID filled in). */
+function stripe_ready(): bool
+{
+    $key = (string) cfg_opt('stripe_secret_key', '');
+    if ($key === '' || str_contains($key, 'REPLACE')) {
+        return false;
+    }
+    foreach ((array) cfg('plans') as $p) {
+        $id = (string) ($p['stripe_price_id'] ?? '');
+        if ($id === '' || str_contains($id, 'REPLACE')) {
+            return false;
+        }
+    }
+    return true;
 }
 
 function plan_info(string $plan): ?array

@@ -553,11 +553,11 @@ $leads = db()->query('SELECT * FROM leads ORDER BY id DESC LIMIT 200')->fetchAll
       <p class="muted">No leads yet.</p>
     <?php else: ?>
       <div class="table-wrap"><table>
-        <tr><th>Email</th><th>Industry</th><th>Bottleneck</th><th>Agent suggested</th><th>Date</th></tr>
+        <tr><th>Email</th><th>Industry</th><th>Bottleneck</th><th>Agent suggested</th><th>Emails OK?</th><th>Date</th></tr>
         <?php foreach ($leads as $l): ?>
           <tr><td><?= h($l['email']) ?><?= $l['role_tag'] ? '<br><span class="muted small">' . h($l['role_tag']) . '</span>' : '' ?></td>
             <td><?= $l['industry'] ? h(industry_label($l['industry'])) : '—' ?></td><td><?= h($l['bottleneck'] ?: '—') ?></td>
-            <td><?= h($l['agent'] ?: '—') ?></td><td><?= h(substr((string) $l['created_at'], 0, 10)) ?></td></tr>
+            <td><?= h($l['agent'] ?: '—') ?></td><td><?= !empty($l['marketing_opt_in']) ? '<span class="badge green">Yes</span>' : '<span class="muted small">No: don\'t email</span>' ?></td><td><?= h(substr((string) $l['created_at'], 0, 10)) ?></td></tr>
         <?php endforeach; ?>
       </table></div>
     <?php endif; ?>

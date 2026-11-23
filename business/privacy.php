@@ -39,7 +39,7 @@ render_header('Privacy policy');
   <section class="card">
     <h2>What is sent to us, and when</h2>
     <ul class="clean">
-      <li><b>Free audit:</b> nothing is sent while you work. When you enter your work email to see your results, we receive your email, role, industry and a short summary of the results (your main bottleneck, the task you repeat most and the suggested AI agent).</li>
+      <li><b>Free audit:</b> nothing is sent while you work. When you enter your work email to see your results, we receive your email, role, industry and a short summary of the results (your main bottleneck, the task you repeat most and the suggested AI agent). We only send you follow-up emails if you tick "Also email me tips", and you can unsubscribe any time.</li>
       <li><b>Paid audits (team key):</b> when you enter a team key, we receive the key, a random ID for this browser and your role. When you press <b>Send to my Business Portal</b>, we receive your audit summary: website names, time, visit counts, switches between websites and repeated sequences, linked to your company's key, plus your answers to the 3 optional questions if you fill them in. Your company sees this by role, not as a browsing history.</li>
       <li><b>Survey:</b> if you answer the short survey, we receive your answers.</li>
       <li><b>Webhook (optional):</b> if you add your own webhook address in the extension, your audit summary is sent to that address, not to us.</li>
@@ -54,6 +54,15 @@ render_header('Privacy policy');
       <li><b>Payments</b> are handled by Stripe. We never see or store your card number.</li>
       <li><b>Instant AI report:</b> when you ask for it, your audit summary and answers are sent to Anthropic (Claude) to write the report. Anthropic does not use this data to train its models.</li>
     </ul>
+  </section>
+
+  <section class="card">
+    <h2>Your consent</h2>
+    <p>Before the extension records anything, it shows you what it records and asks you to agree. Before your audit is shared with
+      your company, it asks again. You can pause it any time with the switch, and remove it to delete its data from your computer.
+      While it runs, you'll see an <b>ON</b> badge, a "You're being shadowed" note when you open it, and a reminder once a day.</p>
+    <p>People on our team only look at your data to deliver your audit, report and plan, to help when you ask for support,
+      or when the law requires it. We never sell it or use it for advertising.</p>
   </section>
 
   <section class="card">

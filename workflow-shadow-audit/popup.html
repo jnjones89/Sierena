@@ -133,6 +133,11 @@
 
     .shadow-notice { margin: 10px 0 4px; padding: 9px 11px; border-radius: 9px; background: #fff4e5; border: 1px solid #f3c98b; color: #6b4a00; font-size: 12px; line-height: 1.45; }
     .shadow-notice b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .consent { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel-2); font-size: 12px; }
+    .consent ul { margin: 6px 0 8px; padding-left: 16px; } .consent li { margin: 3px 0; }
+    label.check { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; cursor: pointer; }
+    label.check input { margin-top: 2px; }
+    .fine { font-size: 11.5px; color: var(--muted); margin: 6px 0; }
     .pin-tip { margin: 6px 0 2px; font-size: 11.5px; color: var(--muted); }
     details.more { border: 1px solid var(--border); border-radius: 9px; background: var(--panel-2); }
     details.more summary { cursor: pointer; padding: 9px 12px; font-weight: 600; list-style: none; }
@@ -175,7 +180,16 @@
       <label class="field">Your industry (optional)
         <select class="industry-select"></select>
       </label>
-      <button id="startBtn" class="primary" type="button">Start my free audit</button>
+      <div class="consent">
+        <b>Before you start</b>
+        <ul>
+          <li>It records the <b>names of websites</b> you use in Chrome (like mail.google.com) and <b>how long</b>. Never page content, what you type, emails, files or passwords.</li>
+          <li>It stays on this computer. Nothing is sent until you choose to see your results.</li>
+          <li>You'll see an <b>ON</b> badge while it runs, and you can pause or remove it any time.</li>
+        </ul>
+        <label class="check"><input type="checkbox" id="consentBox"> <span>I understand and agree. <a href="https://sirenaflow.com/business/privacy.php" target="_blank" rel="noopener">Privacy policy</a></span></label>
+      </div>
+      <button id="startBtn" class="primary" type="button" disabled>Start my free audit</button>
     </section>
 
     <!-- 2. Tracking -->
@@ -242,6 +256,8 @@
     <section id="viewReady" class="card hidden">
       <h2>Your results are ready 🎉</h2>
       <p class="muted">Enter your work email to see them.</p>
+      <p class="fine">Your email and a short summary of your results (your main bottleneck and the suggested AI agent) are sent to SirenaFlow. Website names and times stay on this computer.</p>
+      <label class="check"><input type="checkbox" id="optInBox"> <span>Also email me tips about my results (optional, unsubscribe any time)</span></label>
       <div class="inline">
         <input type="text" id="emailInput" placeholder="you@company.com" autocomplete="email" spellcheck="false">
         <button id="emailBtn" class="primary small-btn" type="button">Show</button>
@@ -352,6 +368,8 @@
           <button id="keyBtn" class="primary small-btn" type="button">Unlock</button>
         </div>
       </label>
+      <p class="fine">With a team key, when you click <b>Send to my Business Portal</b>, your audit (website names, time, repeated tasks and your role) is shared with your company. Never what you type, read or send.</p>
+      <label class="check"><input type="checkbox" id="teamConsentBox"> <span>I agree to share my audit with my company. <a href="https://sirenaflow.com/business/privacy.php" target="_blank" rel="noopener">Privacy policy</a></span></label>
       <div id="keyMsg" class="msg"></div>
     </section>
     <div id="bizRow" class="key-row muted small hidden">

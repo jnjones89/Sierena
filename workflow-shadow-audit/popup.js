@@ -69,6 +69,9 @@ const el = {
   syncBtn: $('syncBtn'),
   portalBtn: $('portalBtn'),
   webhookInput: $('webhookInput'),
+  consentBox: $('consentBox'),
+  optInBox: $('optInBox'),
+  teamConsentBox: $('teamConsentBox'),
   tqTask: $('tqTask'),
   tqTime: $('tqTime'),
   tqSlow: $('tqSlow'),
@@ -315,8 +318,12 @@ async function handleEmail() {
   profile.access = { mode: 'email', tier: 'lite', value: email, unlockedAt: new Date().toISOString() };
   await saveProfile();
   const insight = buildInsights(latestMetrics);
+  const optIn = !!el.optInBox.checked;
+  profile.emailOptIn = optIn;
+  await saveProfile();
   postJson('/api/lead.php', {
     email,
+    marketingOptIn: optIn,
     roleTag: profile.roleTag || '',
     industry: profile.industry || '',
     bottleneck: insight ? insight.main.area : '',
@@ -333,6 +340,11 @@ function validateKeyFormat(value) {
 
 async function handleKey() {
   const key = el.keyInput.value.trim().toUpperCase();
+  if (!el.teamConsentBox.checked) {
+    setMsg(el.keyMsg, 'Please agree to share your audit with your company first.', 'error');
+    return;
+  }
+  profile.teamConsentAt = new Date().toISOString();
   if (!validateKeyFormat(key)) {
     setMsg(el.keyMsg, 'Keys look like AUDIT-XXXX-XXXX-XXXX-XXXX', 'error');
     return;
@@ -536,6 +548,12 @@ function canSeeResults() {
 }
 
 async function handleStart() {
+  if (!el.consentBox.checked) {
+    showToast('Please read and agree first.', 'error');
+    return;
+  }
+  profile.consentAt = new Date().toISOString();
+  await saveProfile();
   const res = await sendMessage({ type: 'setEnabled', enabled: true });
   if (!res.ok) {
     showToast(res.error === 'trial_used' ? 'Your free audit is used. Upgrade to keep going.' : "Couldn't start. Try again.", 'error');
@@ -1089,6 +1107,10 @@ async function init() {
   el.tqTime.addEventListener('change', handleTeamNotes);
   fillIndustrySelects();
 
+  el.consentBox.checked = !!profile.consentAt;
+  el.startBtn.disabled = !profile.consentAt;
+  el.consentBox.addEventListener('change', () => { el.startBtn.disabled = !el.consentBox.checked; });
+  el.teamConsentBox.checked = !!profile.teamConsentAt;
   el.startBtn.addEventListener('click', handleStart);
   el.enabledToggle.addEventListener('change', handleToggle);
   el.emailBtn.addEventListener('click', handleEmail);

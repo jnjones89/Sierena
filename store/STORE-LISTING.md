@@ -1,5 +1,7 @@
 # Chrome Web Store listing: Workflow Shadow Audit
 
+Before submitting, go through `CHROME-STORE-COMPLIANCE.md` in this folder.
+
 Copy each block into the Developer Dashboard (chrome.google.com/webstore/devconsole).
 Upload `dist/workflow-shadow-audit-<version>.zip` (built by `tools/build-release.sh`).
 

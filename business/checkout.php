@@ -17,6 +17,9 @@ $plan    = plan_info($planKey);
 
 $back = fn(string $msg) => redirect(site_url('?' . http_build_query(['error' => $msg, 'email' => $email, 'plan' => $planKey])));
 
+if (!stripe_ready()) {
+    redirect(site_url());
+}
 if ($plan === null) {
     $back('Please choose a plan.');
 }

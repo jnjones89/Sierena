@@ -36,7 +36,14 @@ your biggest bottlenecks, the repetitive tasks behind them, the AI agents you ne
   <div class="alert error"><?= h($error) ?></div>
 <?php endif; ?>
 
-<form method="post" action="checkout.php">
+<?php if (!stripe_ready()): ?>
+<section class="card">
+  <h2>Talk to us to get started</h2>
+  <p class="muted">We set up Solo and Team Audits for you directly. Book a short call and we'll get your team going.</p>
+  <a class="btn primary" href="<?= h((string) cfg('booking_url')) ?>" target="_blank" rel="noopener">Book a call</a>
+</section>
+<?php endif; ?>
+<form method="post" action="checkout.php"<?= stripe_ready() ? '' : ' hidden' ?>>
   <div class="grid">
     <?php foreach ($plans as $key => $plan): ?>
       <label class="card plan selectable<?= $key === $selected ? ' featured' : '' ?>">
