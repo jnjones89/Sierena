@@ -66,6 +66,9 @@ const el = {
   syncBtn: $('syncBtn'),
   portalBtn: $('portalBtn'),
   webhookInput: $('webhookInput'),
+  tqTask: $('tqTask'),
+  tqTime: $('tqTime'),
+  tqSlow: $('tqSlow'),
   webhookBtn: $('webhookBtn'),
   resetBtn: $('resetBtn'),
   upgradeRunning: $('upgradeRunning'),
@@ -418,6 +421,22 @@ function computeSummary(metrics) {
   };
 }
 
+/** The person's own answers to the 3 optional questions (only what they typed). */
+function teamNotes() {
+  const t = profile.teamNotes || {};
+  const notes = {
+    repeatedTask: String(t.repeatedTask || '').trim().slice(0, 200),
+    timePerDay: String(t.timePerDay || ''),
+    slowsDown: String(t.slowsDown || '').trim().slice(0, 200)
+  };
+  return notes.repeatedTask || notes.timePerDay || notes.slowsDown ? notes : null;
+}
+
+async function handleTeamNotes() {
+  profile.teamNotes = { repeatedTask: el.tqTask.value, timePerDay: el.tqTime.value, slowsDown: el.tqSlow.value };
+  await saveProfile();
+}
+
 function buildPayload() {
   const summary = computeSummary(latestMetrics);
   return {
@@ -438,6 +457,7 @@ function buildPayload() {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 40)
       .map(([key, count]) => ({ from: key.split(LOOP_SEPARATOR)[0], to: key.split(LOOP_SEPARATOR)[1], count })),
+    teamNotes: teamNotes(),
     repeatedWorkflowLoops: summary.loops.slice(0, MAX_EXPORT_LOOPS).map((l) => ({
       sequence: l.sequence,
       repeatCount: l.repeatCount
@@ -1042,6 +1062,12 @@ async function init() {
     input.addEventListener('input', handleRoleInput);
   });
   el.webhookInput.value = profile.webhookUrl || '';
+  const tn = profile.teamNotes || {};
+  el.tqTask.value = tn.repeatedTask || '';
+  el.tqTime.value = tn.timePerDay || '';
+  el.tqSlow.value = tn.slowsDown || '';
+  [el.tqTask, el.tqSlow].forEach((x) => x.addEventListener('input', handleTeamNotes));
+  el.tqTime.addEventListener('change', handleTeamNotes);
   fillIndustrySelects();
 
   el.startBtn.addEventListener('click', handleStart);

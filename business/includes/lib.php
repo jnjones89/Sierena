@@ -804,6 +804,9 @@ function clean_domain($value): ?string
 }
 
 /** Validate an extension export and rebuild it from known fields only. */
+/** How long a person spends on their most repeated task each day (team question in the extension). */
+const TEAM_TIME_OPTIONS = ['lt30' => 'Under 30 minutes', '30_60' => '30–60 minutes', '1_2h' => '1–2 hours', '2h_plus' => 'More than 2 hours'];
+
 function sanitize_audit_payload($payload): ?array
 {
     if (!is_array($payload) || !is_array($payload['auditMetadata'] ?? null) || !is_array($payload['softwareUsage'] ?? null)) {
@@ -843,6 +846,21 @@ function sanitize_audit_payload($payload): ?array
         }
     }
 
+    // Optional answers the person typed when sending (their own words; nothing else from the page).
+    $notes = null;
+    if (is_array($payload['teamNotes'] ?? null)) {
+        $n = $payload['teamNotes'];
+        $clip = fn($v) => mb_substr(trim(preg_replace('/\s+/', ' ', (string) $v)), 0, 200);
+        $notes = [
+            'repeatedTask' => $clip($n['repeatedTask'] ?? ''),
+            'timePerDay'   => isset(TEAM_TIME_OPTIONS[$n['timePerDay'] ?? '']) ? (string) $n['timePerDay'] : '',
+            'slowsDown'    => $clip($n['slowsDown'] ?? ''),
+        ];
+        if (implode('', $notes) === '') {
+            $notes = null;
+        }
+    }
+
     $exportDate = (string) ($meta['exportDate'] ?? '');
     if (strtotime($exportDate) === false) {
         $exportDate = now_iso();
@@ -859,6 +877,7 @@ function sanitize_audit_payload($payload): ?array
         'softwareUsage'         => $usage,
         'repeatedWorkflowLoops' => $loops,
         'domainJumps'           => $jumps,
+        'teamNotes'             => $notes,
     ];
 }
 
@@ -895,9 +914,18 @@ function aggregate_audits(array $audits): array
     $roles   = [];
     $minutes = 0.0;
     $switches = 0;
+    $notes = [];
+    $notedDevices = [];
     foreach ($audits as $a) {
         $d = $a['data'];
         $role = $d['auditMetadata']['roleTag'] ?? 'Unspecified';
+        // Newest answer per person (audits come newest first).
+        $who = (string) ($a['device_id'] ?? '') ?: 'audit' . ($a['id'] ?? count($notes));
+        if (!empty($d['teamNotes']) && !isset($notedDevices[$who])) {
+            $notedDevices[$who] = true;
+            $notes[] = ['role' => $role, 'repeatedTask' => $d['teamNotes']['repeatedTask'],
+                'timePerDay' => TEAM_TIME_OPTIONS[$d['teamNotes']['timePerDay']] ?? '', 'slowsDown' => $d['teamNotes']['slowsDown']];
+        }
         $roles[$role] = ($roles[$role] ?? 0) + 1;
         $minutes  += (float) ($d['auditMetadata']['totalActiveMinutes'] ?? 0);
         $switches += (int) ($d['auditMetadata']['rapidContextSwitches'] ?? 0);
@@ -936,6 +964,7 @@ function aggregate_audits(array $audits): array
         'softwareUsage'        => array_values($domains),
         'repeatedWorkflowLoops' => array_slice($loops, 0, 40),
         'domainJumps'           => (function (array $j) { arsort($j); return array_slice($j, 0, 40, true); })($jumps),
+        'teamNotes'             => array_slice($notes, 0, 50),
     ];
 }
 
@@ -1004,6 +1033,30 @@ function load_profile(int $licenseId): array
     return $out;
 }
 
+/** Team by role: [[role, people, hourly cost]] from the Your business form. */
+function clean_roles(array $input): array
+{
+    $roles = [];
+    foreach (array_slice((array) ($input['role_name'] ?? []), 0, 8, true) as $i => $name) {
+        $name = trim(mb_substr((string) $name, 0, 60));
+        if ($name === '') {
+            continue;
+        }
+        $roles[] = [
+            'role'   => $name,
+            'people' => max(0, min(999, (int) ($input['role_people'][$i] ?? 0))),
+            'cost'   => round(max(0, min(1000, (float) preg_replace('/[^\d.]/', '', (string) ($input['role_cost'][$i] ?? '')))), 2),
+        ];
+    }
+    return $roles;
+}
+
+function load_roles(int $licenseId): array
+{
+    $r = profile_data($licenseId)['roles'] ?? [];
+    return is_array($r) ? $r : [];
+}
+
 function save_profile(int $licenseId, array $input): array
 {
     $clean = [];
@@ -1018,7 +1071,11 @@ function save_profile(int $licenseId, array $input): array
         }
         $clean[$key] = $val;
     }
-    write_profile_data($licenseId, array_merge(profile_data($licenseId), $clean));
+    $extra = [];
+    if (array_key_exists('role_name', $input)) {
+        $extra['roles'] = clean_roles($input);
+    }
+    write_profile_data($licenseId, array_merge(profile_data($licenseId), $clean, $extra));
     return $clean;
 }
 
@@ -1189,7 +1246,19 @@ function build_business_prompt(array $license, array $profile, array $aggregate,
     $profileText = $profileLines ? implode("\n", $profileLines) : '- (Business profile not filled in yet)';
     $company = $profile['company'] ?: ($license['company'] ?: 'the client');
 
-    $telemetry = json_encode($aggregate, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $teamLines = [];
+    foreach ((array) ($aggregate['teamNotes'] ?? []) as $n) {
+        $teamLines[] = '- ' . $n['role'] . ': repeats "' . ($n['repeatedTask'] ?: '—') . '"'
+            . ($n['timePerDay'] !== '' ? ' (' . $n['timePerDay'] . ' a day)' : '')
+            . ($n['slowsDown'] !== '' ? '; slowed down by "' . $n['slowsDown'] . '"' : '');
+    }
+    $teamText = $teamLines ? implode("\n", $teamLines) : '- (No answers yet.)';
+    $roleLines = array_map(fn($r) => '- ' . $r['role'] . ': ' . $r['people'] . ' people' . ($r['cost'] > 0 ? ', $' . $r['cost'] . '/hour' : ''), load_roles($lidForJourney));
+    $rolesText = $roleLines ? implode("\n", $roleLines) : '- (Not given.)';
+    $targetsText = targets_prompt_text($journey['crm'], load_targets($lidForJourney));
+    $forJson = $aggregate;
+    unset($forJson['teamNotes']);
+    $telemetry = json_encode($forJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
     $externalNote = $external ? <<<EXT
 
@@ -1213,7 +1282,9 @@ Keep the whole report under about 1,500 words.
 1. BUSINESS PROFILE: supplied by the owner (social channels, team, tools, goals).
 2. BACK-OFFICE CHECK: the owner's own answers about their processes, SOPs, follow-up, contracts, compliance
    and data security, including items specific to their industry.
-3. TEAM TELEMETRY: combined from private, read-only browser audits across the team. It contains only website
+3. WHAT THE TEAM SAID: each person's own words about the task they repeat most, how long it takes a day, and
+   what slows them down. Use it: it catches work the browser can't see (phone, desktop apps, paperwork).
+4. TEAM TELEMETRY: combined from private, read-only browser audits across the team. It contains only website
    names, active minutes, visit counts, repeated 4-site patterns and quick tab jumps (less than 30 seconds apart).
    No page content or personal data.
 
@@ -1225,7 +1296,9 @@ Keep the whole report under about 1,500 words.
 - Start the report with one line saying what it is based on (hours of work and number of audits). If it is under
   10 hours, say the findings are early and will sharpen with more data.
 - Use only the data provided. When a number is missing, say it is an estimate and show the simple math.
-- Use the hourly labor cost from the profile if given; otherwise assume \$45/hour and 21.7 workdays/month.
+- For cost math, use the hourly cost for the matching role from TEAM ROLES AND COSTS (match it to the audit's role
+  names); otherwise the hourly labor cost from the profile; otherwise assume \$45/hour. Use 21.7 workdays/month.
+  Say which hourly cost you used.
 - Ignore personal (non-work) websites in the cost math.
 - Compliance points are general guidance for this industry, not legal advice. Say once, briefly, that the owner
   should confirm them with their attorney or compliance advisor. Never state that the business is compliant.
@@ -1289,6 +1362,15 @@ Week 1 to Week 4, one or two actions each.
 
 ## PUBLIC FINDINGS (what our team checked from the outside: website, phone, DMs, booking, reviews)
 {$publicText}
+
+## TEAM ROLES AND COSTS (from the owner)
+{$rolesText}
+
+## TARGETS AGREED WITH THE CLIENT (compare with their CRM numbers; say which are met)
+{$targetsText}
+
+## WHAT THE TEAM SAID (their own words, when they sent their audit)
+{$teamText}
 
 ## TEAM TELEMETRY (JSON)
 ```json

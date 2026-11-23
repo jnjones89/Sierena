@@ -33,7 +33,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             redirect(site_url('admin.php') . '#new');
         }
     }
-    if (!empty($_SESSION['is_admin']) && in_array($_POST['action'] ?? '', ['save_final', 'free_seats', 'extend', 'set_stage', 'save_tests', 'save_public', 'set_type', 'open_portal', 'run_scan'], true)) {
+    if (!empty($_SESSION['is_admin']) && in_array($_POST['action'] ?? '', ['save_final', 'free_seats', 'extend', 'set_stage', 'save_tests', 'save_public', 'set_type', 'open_portal', 'run_scan', 'save_targets'], true)) {
         $lid = (int) ($_POST['license_id'] ?? 0);
         $lic = find_license_by_id($lid);
         if ($lic) {
@@ -88,6 +88,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     }
                 }
                 redirect(site_url('admin.php?view=' . $lid) . '#scan');
+            } elseif ($act === 'save_targets') {
+                save_targets($lid, $_POST);
             } elseif ($act === 'save_public') {
                 save_public($lid, $_POST);
             } elseif ($act === 'set_type') {
@@ -95,6 +97,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if (isset(AUDIT_TYPES[$type])) {
                     write_profile_data($lid, array_merge(profile_data($lid), ['audit_type' => $type]));
                 }
+                write_profile_data($lid, array_merge(profile_data($lid), ['baa_signed' => !empty($_POST['baa_signed'])]));
                 $newEmail = strtolower(trim((string) ($_POST['email'] ?? '')));
                 if ($newEmail !== '' && filter_var($newEmail, FILTER_VALIDATE_EMAIL) && $newEmail !== $lic['email']) {
                     db()->prepare('UPDATE licenses SET email = ?, updated_at = ? WHERE id = ?')->execute([$newEmail, now_iso(), $lid]);
@@ -217,6 +220,7 @@ if (isset($_GET['view'])) {
         </label>
         <label style="margin:0">Email <span class="hint">Their sign-in email</span><input type="email" name="email" value="<?= h($license['email']) ?>" maxlength="255"></label>
         <label class="agree" style="margin:0"><input type="checkbox" name="send_key" value="1"><span>Email them the key</span></label>
+        <label class="agree" style="margin:0"><input type="checkbox" name="baa_signed" value="1"<?= !empty(profile_data($lid)['baa_signed']) ? ' checked' : '' ?>><span>BAA signed (healthcare: allows the CRM check)</span></label>
         <button class="btn" type="submit">Save</button>
       </form>
       <form class="inline" method="post" action="admin.php" target="_blank"><?= $hidden ?><input type="hidden" name="action" value="open_portal"><button class="btn" type="submit">Open their portal ↗</button></form>
@@ -277,12 +281,32 @@ if (isset($_GET['view'])) {
           <p class="evidence crm <?= h($n['level']) ?>"><b><?= h(stations()[$sid]['title'] ?? $sid) ?>:</b> <?= h($n['text']) ?></p>
         <?php endforeach; endforeach; ?>
         <?php foreach ($cCrm['stats']['skipped'] ?? [] as $part => $why): ?><p class="muted small">Couldn't read <?= h($part) ?>: <?= h($why) ?></p><?php endforeach; ?>
+        <h3>Targets</h3>
+        <?php render_targets($cCrm, load_targets($lid)); ?>
         <h3>Before → Now</h3>
         <?php render_crm_compare($cCrm, false); ?>
         <?php if (($cmpText = crm_compare_text($cCrm)) !== ''): ?>
           <details><summary>Copy for an email</summary><textarea rows="8" readonly onclick="this.select()"><?= h($cmpText) ?></textarea></details>
         <?php endif; ?>
       <?php endif; ?>
+    </section>
+
+    <?php $tgs = load_targets($lid); ?>
+    <section class="card" id="targets">
+      <h2>Targets</h2>
+      <p class="muted small">Agree these with the client at kickoff. They show on the client's CRM and Numbers pages as met or not yet,
+        against their GoHighLevel numbers, and go into the report. Leave blank to skip.</p>
+      <form method="post" action="admin.php">
+        <?= $hidden ?><input type="hidden" name="action" value="save_targets">
+        <div class="grid">
+          <?php foreach (TARGET_KPIS as $tk): [$tl, $tb, $tf] = CRM_KPIS[$tk]; ?>
+            <label style="margin:0"><?= h($tl) ?> <span class="hint"><?= $tb === 'down' ? 'at most' : 'at least' ?> (<?= $tf === 'pct' ? '%' : ($tf === 'min' ? 'minutes' : 'number') ?>)</span>
+              <input type="number" step="any" min="0" name="target_<?= h($tk) ?>" value="<?= isset($tgs[$tk]) ? h((string) $tgs[$tk]) : '' ?>"
+                placeholder="<?= h(['never_pct' => '5', 'median_minutes' => '5', 'within5_pct' => '80', 'avg_touches' => '5', 'show_rate' => '80', 'rebooked_pct' => '80', 'close_rate' => '30', 'stuck' => '3', 'missed_call_pct' => '10', 'callback_pct' => '90'][$tk]) ?>"></label>
+          <?php endforeach; ?>
+        </div>
+        <button class="btn primary" type="submit" style="margin-top:10px">Save targets</button>
+      </form>
     </section>
 
     <section class="card">
@@ -325,6 +349,7 @@ if (isset($_GET['view'])) {
             <tr><td>Online booking</td><td><?= h($lastScan['booking'] ? implode(', ', $lastScan['booking']) : 'None found') ?></td><td>Chat</td><td><?= h($lastScan['chat'] ? implode(', ', $lastScan['chat']) : 'None found') ?></td></tr>
             <tr><td>Phone layout</td><td><?= $lastScan['viewport'] ? 'Yes' : 'No' ?></td><td>Phone speed</td><td><?= $lastScan['speed_score'] !== null ? (int) $lastScan['speed_score'] . '/100' : 'Not checked' ?></td></tr>
             <tr><td>Secure (https)</td><td><?= $lastScan['https'] ? 'Yes' : 'No' ?></td><td>Privacy policy</td><td><?= $lastScan['privacy'] ? 'Found' : 'Not found' ?></td></tr>
+            <tr><td>Tools on the site</td><td colspan="3"><?= h(!empty($lastScan['tech']) ? implode(', ', $lastScan['tech']) : 'None found') ?><?= !empty($lastScan['nmls']) ? ' · NMLS number shown' : '' ?><?= !empty($lastScan['license_no']) ? ' · license number shown' : '' ?></td></tr>
             <tr><td>Social links</td><td><?= h($lastScan['socials'] ? implode(', ', $lastScan['socials']) : 'None') ?></td><td>Email setup</td><td><?= ($e['mx'] ?? null) === null ? 'Not checked' : h(($e['spf'] ? 'SPF ✓' : 'No SPF') . ' · ' . ($e['dmarc'] ? 'DMARC ' . $e['dmarc'] : 'No DMARC')) ?></td></tr>
           </table></div>
         <?php else: ?><p class="evidence"><?= h(implode(' ', $lastScan['errors'])) ?></p><?php endif; ?>
@@ -400,6 +425,7 @@ if (isset($_GET['view'])) {
       <?php endif; ?></section>
     <section class="card"><h2>Back-Office Check<?= $profile['industry'] ? ' · ' . h(industry_label($profile['industry'])) : '' ?></h2>
       <?php render_checklist_summary(checklist_summary($profile['industry'] ?: 'other', load_checklist($lid))); ?></section>
+    <section class="card"><h2>What the team said</h2><?php render_team_notes((array) ($aggregate['teamNotes'] ?? []), false); ?></section>
     <section class="card"><h2>Team telemetry</h2><?php render_telemetry($aggregate, $audits, false); ?><?php render_progress(progress_by_month($audits)); ?></section>
     <section class="card"><h2>Connected browsers</h2>
       <?php if (!$devices): ?><p class="muted">None yet.</p><?php else: ?>

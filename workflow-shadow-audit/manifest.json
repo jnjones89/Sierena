@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Workflow Shadow Audit",
   "short_name": "Shadow Audit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Private, read-only audit of where your workday goes. Finds the tasks you repeat and the AI agents that can do them.",
   "minimum_chrome_version": "110",
   "permissions": [

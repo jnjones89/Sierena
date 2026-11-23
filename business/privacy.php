@@ -5,7 +5,7 @@ require __DIR__ . '/includes/lib.php';
 
 $brand   = (string) cfg('brand_name');
 $contact = (string) cfg('owner_email');
-$updated = 'November 16, 2026';
+$updated = 'November 23, 2026';
 
 render_header('Privacy policy');
 ?>
@@ -39,7 +39,7 @@ render_header('Privacy policy');
     <h2>What is sent to us, and when</h2>
     <ul class="clean">
       <li><b>Free audit:</b> nothing is sent while you work. When you enter your work email to see your results, we receive your email, role, industry and a short summary of the results (your main bottleneck, the task you repeat most and the suggested AI agent).</li>
-      <li><b>Paid audits (team key):</b> when you enter a team key, we receive the key, a random ID for this browser and your role. When you press <b>Send to my Business Portal</b>, we receive your audit summary: website names, time, visit counts, switches between websites and repeated sequences, linked to your company's key. Your company sees this by role, not as a browsing history.</li>
+      <li><b>Paid audits (team key):</b> when you enter a team key, we receive the key, a random ID for this browser and your role. When you press <b>Send to my Business Portal</b>, we receive your audit summary: website names, time, visit counts, switches between websites and repeated sequences, linked to your company's key, plus your answers to the 3 optional questions if you fill them in. Your company sees this by role, not as a browsing history.</li>
       <li><b>Survey:</b> if you answer the short survey, we receive your answers.</li>
       <li><b>Webhook (optional):</b> if you add your own webhook address in the extension, your audit summary is sent to that address, not to us.</li>
     </ul>

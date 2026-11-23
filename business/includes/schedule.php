@@ -37,6 +37,8 @@ function audit_schedule(array $license): array
         (bool) array_filter($tests, fn($x) => ($x['result'] ?? '') !== ''));
     $add('Google reviews and social check', 'Rating, review count, replies, last post; record under Public findings',
         $day(1), $checked('pub_gbp') && $checked('pub_review_reply'));
+    $add('Ads, job postings, reputation, license', 'Meta Ad Library, Google Ads Transparency, Indeed or LinkedIn, BBB and complaints, license lookup',
+        $day(1), $checked('pub_ads') && $checked('pub_jobs') && $checked('pub_reputation') && $checked('pub_license'));
 
     if ($type === 'external') {
         $add('Outside-in report', 'Open their portal → Report, or copy the report prompt', $day(2), $hasReport);

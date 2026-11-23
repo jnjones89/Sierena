@@ -158,6 +158,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     if ($action === 'crm_connect') {
+        if (($blocked = crm_blocked_reason($lid)) !== '') {
+            go('crm', $blocked, 'error');
+        }
         $err = crm_connect($lid, (string) ($_POST['location_id'] ?? ''), (string) ($_POST['token'] ?? ''));
         if ($err !== '') {
             go('crm', $err, 'error');
@@ -166,6 +169,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     if ($action === 'crm_refresh') {
+        if (($blocked = crm_blocked_reason($lid)) !== '') {
+            go('crm', $blocked, 'error');
+        }
         $last = crm_ts(crm_load($lid)['stats']['checked_at'] ?? null) ?? 0;
         if ($last > time() - 600) {
             go('crm', 'Your numbers were checked a few minutes ago. Try again in 10 minutes.', 'error');
@@ -524,6 +530,21 @@ elseif ($page === 'business'):
           <?= field_html('software_budget', $profile, $dis) ?>
           <?= field_html('hourly_cost', $profile, $dis) ?>
         </div>
+      </details>
+    </section>
+    <?php $roles = load_roles($lid); ?>
+    <section class="card">
+      <details<?= $roles ? ' open' : '' ?>>
+        <summary>Your team by role (optional, makes the cost math exact)</summary>
+        <p class="muted small">For example: Sales, 3 people, $35 an hour. Use the same role names your team picks in the extension.</p>
+        <div class="table-wrap"><table class="roles">
+          <tr><th>Role</th><th>People</th><th>Cost per hour ($)</th></tr>
+          <?php for ($i = 0; $i < max(4, count($roles) + 1) && $i < 8; $i++): $r = $roles[$i] ?? ['role' => '', 'people' => '', 'cost' => '']; ?>
+            <tr><td><input type="text" name="role_name[<?= $i ?>]" maxlength="60" value="<?= h((string) $r['role']) ?>" placeholder="<?= ['Sales', 'Admin', 'Owner', 'Operations'][$i] ?? '' ?>"<?= $dis ?>></td>
+              <td><input type="number" name="role_people[<?= $i ?>]" min="0" max="999" value="<?= h((string) $r['people']) ?>"<?= $dis ?>></td>
+              <td><input type="text" inputmode="decimal" name="role_cost[<?= $i ?>]" maxlength="10" value="<?= $r['cost'] !== '' && $r['cost'] > 0 ? h((string) $r['cost']) : '' ?>" placeholder="e.g. 35"<?= $dis ?>></td></tr>
+          <?php endfor; ?>
+        </table></div>
       </details>
     </section>
     <?php if ($active): ?><button class="btn primary" type="submit">Save</button><?php endif; ?>
@@ -1044,7 +1065,9 @@ elseif ($page === 'crm'):
         <li><b>Follow-up:</b> how many times new leads hear from you in their first 30 days, and on which channels.</li>
         <li><b>Booking:</b> show rate, no-shows, and whether no-shows book again.</li>
         <li><b>Pipeline:</b> close rate, and open deals that haven't moved in 30 days.</li>
-        <li><b>Lead sources:</b> where new contacts come from.</li>
+        <li><b>Lead sources:</b> where new contacts come from, and how many arrive after hours.</li>
+        <li><b>Phone calls:</b> missed calls, and whether they got a call or text back.</li>
+        <li><b>Data quality:</b> contacts missing a phone or email, and duplicates (counts only).</li>
       </ul>
       <p class="crm-trust">Read-only: nothing in your CRM is changed. We keep the numbers only, never names, emails, phone numbers or message text.
         Your token is stored encrypted, and you can disconnect at any time.</p>
@@ -1056,7 +1079,9 @@ elseif ($page === 'crm'):
         <li>Turn on these <b>read-only</b> scopes only: <?= h(implode(', ', CRM_SCOPES)) ?>. Copy the token.</li>
         <li>Find your <b>Location ID</b> in <b>Settings → Business Profile</b>, then paste both below.</li>
       </ol>
-      <?php if ($active): ?>
+      <?php if (($crmBlocked = crm_blocked_reason($lid)) !== ''): ?>
+        <p class="note"><?= h($crmBlocked) ?></p>
+      <?php elseif ($active): ?>
         <form method="post" action="portal.php" class="crm-form">
           <?= csrf_field() ?><input type="hidden" name="action" value="crm_connect">
           <label>Location ID<input type="text" name="location_id" maxlength="40" autocomplete="off" required></label>
@@ -1075,10 +1100,18 @@ elseif ($page === 'crm'):
       <?php if (isset($cs['contacts'])): ?><div class="kpi"><b><?= (int) $cs['contacts']['new'] ?></b><span>new contacts</span></div><?php endif; ?>
       <?php if (isset($cs['speed']['never_pct'])): ?><div class="kpi"><b><?= (int) $cs['speed']['never_pct'] ?>%</b><span>never got a reply</span></div><?php endif; ?>
       <?php if (isset($cs['speed']['median_minutes'])): ?><div class="kpi"><b><?= h(crm_minutes_text((int) $cs['speed']['median_minutes'])) ?></b><span>typical first reply</span></div><?php endif; ?>
+      <?php if (($cs['calls']['inbound'] ?? 0) >= 5): ?><div class="kpi"><b><?= (int) $cs['calls']['missed_pct'] ?>%</b><span>calls missed</span></div><?php endif; ?>
+      <?php if (isset($cs['contacts']['after_hours_pct'])): ?><div class="kpi"><b><?= (int) $cs['contacts']['after_hours_pct'] ?>%</b><span>leads after hours</span></div><?php endif; ?>
       <?php if (isset($cs['followup']['avg_touches'])): ?><div class="kpi"><b><?= h((string) $cs['followup']['avg_touches']) ?></b><span>follow-ups per lead</span></div><?php endif; ?>
       <?php if (isset($cs['calendar']['show_rate'])): ?><div class="kpi"><b><?= (int) $cs['calendar']['show_rate'] ?>%</b><span>show rate</span></div><?php endif; ?>
       <?php if (isset($cs['deals']['close_rate'])): ?><div class="kpi"><b><?= (int) $cs['deals']['close_rate'] ?>%</b><span>close rate</span></div><?php endif; ?>
     </div>
+    <?php if ($tg = load_targets($lid)): ?>
+      <section class="card">
+        <h2>Your targets</h2>
+        <?php render_targets($crm, $tg); ?>
+      </section>
+    <?php endif; ?>
     <section class="card">
       <h2>Before → Now</h2>
       <?php render_crm_compare($crm); ?>
@@ -1167,6 +1200,12 @@ else:
       <p class="muted"><a href="<?= h(portal_url('tools')) ?>">List your tools</a> to see your software spend here.</p>
     <?php endif; ?>
   </section>
+  <?php if (!$solo): ?>
+  <section class="card">
+    <h2>What your team said</h2>
+    <?php render_team_notes((array) (aggregate_audits($audits)['teamNotes'] ?? [])); ?>
+  </section>
+  <?php endif; ?>
   <section class="card">
     <h2>What your team's browsers show</h2>
     <?php render_telemetry(aggregate_audits($audits), $audits, false); ?>
@@ -1174,6 +1213,7 @@ else:
   <?php if (!empty($crm['stats'])): ?>
     <section class="card">
       <h2>Your CRM: Before → Now</h2>
+      <?php render_targets($crm, load_targets($lid)); ?>
       <?php render_crm_compare($crm); ?>
       <p class="small"><a href="<?= h(portal_url('crm')) ?>">See your CRM numbers</a></p>
     </section>

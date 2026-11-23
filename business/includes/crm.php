@@ -13,7 +13,7 @@
 const CRM_DAYS = 90;
 const CRM_SCOPES = [
     'contacts.readonly', 'conversations.readonly', 'conversations/message.readonly',
-    'calendars.readonly', 'calendars/events.readonly', 'opportunities.readonly',
+    'calendars.readonly', 'calendars/events.readonly', 'opportunities.readonly', 'locations.readonly',
 ];
 
 /* ------------------------------------------------------------------ */
@@ -143,6 +143,21 @@ function crm_run_check(string $locationId, string $token): array
     $since = $now - CRM_DAYS * 86400;
     $stats = ['days' => CRM_DAYS, 'checked_at' => gmdate('c', $now), 'skipped' => []];
 
+    // ---- Their time zone, for after-hours leads (optional) ----
+    $tz = null;
+    try {
+        $loc = crm_api($token, 'GET', '/locations/' . rawurlencode($locationId));
+        $tzName = (string) ($loc['location']['timezone'] ?? $loc['timezone'] ?? '');
+        $tz = $tzName !== '' ? new DateTimeZone($tzName) : null;
+    } catch (Throwable $e) {
+        $tz = null;
+    }
+    $afterHours = function (int $ts) use ($tz): bool {
+        $d = (new DateTimeImmutable('@' . $ts))->setTimezone($tz);
+        $h = (int) $d->format('G');
+        return (int) $d->format('N') >= 6 || $h < 8 || $h >= 18; // weekends, before 8am, after 6pm
+    };
+
     // ---- Contacts: how many new leads, from where ----
     $contacts = [];
     try {
@@ -160,7 +175,12 @@ function crm_run_check(string $locationId, string $token): array
             foreach ($batch as $c) {
                 $added = crm_ts($c['dateAdded'] ?? null);
                 if ($added !== null && $added >= $since) {
-                    $contacts[] = ['id' => (string) ($c['id'] ?? ''), 'added' => $added, 'source' => trim((string) ($c['source'] ?? ''))];
+                    // Phone and email are only checked for being present or repeated (hashed in memory, never saved).
+                    $em = strtolower(trim((string) ($c['email'] ?? '')));
+                    $ph = preg_replace('/\D/', '', (string) ($c['phone'] ?? ''));
+                    $contacts[] = ['id' => (string) ($c['id'] ?? ''), 'added' => $added, 'source' => trim((string) ($c['source'] ?? '')),
+                        'has_email' => $em !== '', 'has_phone' => strlen($ph) >= 7,
+                        'key' => $em !== '' ? md5('e' . $em) : (strlen($ph) >= 7 ? md5('p' . substr($ph, -10)) : '')];
                 }
             }
             if (count($batch) < 100) {
@@ -178,11 +198,20 @@ function crm_run_check(string $locationId, string $token): array
             }
         }
         arsort($sources);
+        $keys = array_filter(array_column($contacts, 'key'));
+        $dups = count($keys) - count(array_unique($keys));
+        $stats['quality'] = [
+            'no_phone_pct' => crm_pct(count(array_filter($contacts, fn($c) => !$c['has_phone'])), count($contacts)),
+            'no_email_pct' => crm_pct(count(array_filter($contacts, fn($c) => !$c['has_email'])), count($contacts)),
+            'dup_pct'      => crm_pct($dups, count($contacts)),
+        ];
+        $ahCount = $tz ? count(array_filter($contacts, fn($c) => $afterHours($c['added']))) : null;
         $stats['contacts'] = [
             'new'         => $total ?? count($contacts),
             'scanned'     => count($contacts),
             'top_sources' => array_slice($sources, 0, 5, true),
             'no_source_pct' => crm_pct($noSource, count($contacts)),
+            'after_hours_pct' => $ahCount === null ? null : crm_pct($ahCount, count($contacts)),
         ];
     } catch (Throwable $e) {
         $stats['skipped']['contacts'] = crm_reason($e);
@@ -194,6 +223,7 @@ function crm_run_check(string $locationId, string $token): array
             $sampleSize = max(5, (int) cfg_opt('crm_sample', 40));
             $sample = array_slice(array_values(array_filter($contacts, fn($c) => $c['added'] <= $now - 86400 && $c['id'] !== '')), 0, $sampleSize);
             $replyMins = []; $never = 0; $within5 = 0; $touches = []; $channels = []; $checked = 0;
+            $callsIn = 0; $callsMissed = 0; $callsBack = 0; $ahSampled = 0; $ahFast = 0;
             foreach ($sample as $c) {
                 $conv = crm_api($token, 'GET', '/conversations/search', ['locationId' => $locationId, 'contactId' => $c['id']]);
                 $msgs = [];
@@ -207,14 +237,37 @@ function crm_run_check(string $locationId, string $token): array
                         $ch = crm_channel($msg['messageType'] ?? $msg['type'] ?? '');
                         $at = crm_ts($msg['dateAdded'] ?? null);
                         if ($ch !== null && $at !== null) {
-                            // Only the direction, channel and time are used. Message text is ignored.
-                            $msgs[] = ['out' => ($msg['direction'] ?? '') === 'outbound', 'ch' => $ch, 'at' => $at];
+                            // Only the direction, channel, time and call status are used. Message text is ignored.
+                            $callStatus = strtolower((string) ($msg['meta']['call']['status'] ?? $msg['status'] ?? ''));
+                            $msgs[] = ['out' => ($msg['direction'] ?? '') === 'outbound', 'ch' => $ch, 'at' => $at,
+                                'call' => $ch === 'Phone',
+                                'missed' => $ch === 'Phone' && in_array($callStatus, ['no-answer', 'busy', 'failed', 'canceled', 'missed', 'voicemail'], true)];
                         }
                     }
                 }
                 $checked++;
                 $out = array_values(array_filter($msgs, fn($x) => $x['out'] && $x['at'] >= $c['added'] - 60));
                 usort($out, fn($a, $b) => $a['at'] <=> $b['at']);
+                foreach ($msgs as $x) {
+                    if ($x['call'] && !$x['out']) {
+                        $callsIn++;
+                        if ($x['missed']) {
+                            $callsMissed++;
+                            foreach ($msgs as $y) {
+                                if ($y['out'] && $y['at'] > $x['at'] && $y['at'] <= $x['at'] + 86400) {
+                                    $callsBack++;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if ($tz && $afterHours($c['added'])) {
+                    $ahSampled++;
+                    if ($out && $out[0]['at'] - $c['added'] <= 15 * 60) {
+                        $ahFast++;
+                    }
+                }
                 if (!$out) {
                     $never++;
                     $touches[] = 0;
@@ -239,6 +292,14 @@ function crm_run_check(string $locationId, string $token): array
                 'median_minutes' => ($m = crm_median($replyMins)) === null ? null : (int) round($m),
                 'within5_pct'    => crm_pct($within5, $checked),
             ];
+            $stats['calls'] = [
+                'inbound'     => $callsIn,
+                'missed'      => $callsMissed,
+                'missed_pct'  => crm_pct($callsMissed, $callsIn),
+                'callback_pct'=> crm_pct($callsBack, $callsMissed),
+            ];
+            $stats['speed']['after_hours_sampled'] = $ahSampled;
+            $stats['speed']['after_hours_fast_pct'] = crm_pct($ahFast, $ahSampled);
             $stats['followup'] = [
                 'avg_touches'      => $touches ? round(array_sum($touches) / count($touches), 1) : null,
                 'one_or_less_pct'  => crm_pct(count(array_filter($touches, fn($t) => $t <= 1)), count($touches)),
@@ -347,6 +408,19 @@ function crm_reason(Throwable $e): string
     return mb_substr($m, 0, 160);
 }
 
+/**
+ * Healthcare: CRM messages can contain patient information, so the CRM check stays off
+ * until your team confirms a Business Associate Agreement (BAA) is signed with this client.
+ */
+function crm_blocked_reason(int $licenseId): string
+{
+    $data = profile_data($licenseId);
+    if (($data['industry'] ?? '') === 'healthcare' && empty($data['baa_signed'])) {
+        return 'For healthcare businesses, the CRM check is turned on by our team after a Business Associate Agreement (BAA) is signed. Contact us to set it up.';
+    }
+    return '';
+}
+
 /** Connect, run the first check and save. Returns an error message, or '' on success. */
 function crm_connect(int $licenseId, string $locationId, string $token): string
 {
@@ -396,6 +470,10 @@ const CRM_KPIS = [
     'rebooked_pct'   => ['No-shows that booked again', 'up', 'pct'],
     'close_rate'     => ['Close rate', 'up', 'pct'],
     'stuck'          => ['Open deals stuck 30+ days', 'down', 'num'],
+    'missed_call_pct'=> ['Inbound calls missed', 'down', 'pct'],
+    'callback_pct'   => ['Missed calls followed up within 24 h', 'up', 'pct'],
+    'dup_pct'        => ['Duplicate contacts', 'down', 'pct'],
+    'no_phone_pct'   => ['New contacts with no phone number', 'down', 'pct'],
     'new_contacts'   => ['New contacts (last 90 days)', '', 'num'],
 ];
 const CRM_HISTORY_MAX = 36;
@@ -412,6 +490,10 @@ function crm_kpis(array $stats): array
         'rebooked_pct'   => ($stats['calendar']['noshow'] ?? 0) > 0 ? ($stats['calendar']['rebooked_pct'] ?? null) : null,
         'close_rate'     => $stats['deals']['close_rate'] ?? null,
         'stuck'          => isset($stats['deals']) ? (int) $stats['deals']['stuck'] : null,
+        'missed_call_pct'=> ($stats['calls']['inbound'] ?? 0) >= 5 ? ($stats['calls']['missed_pct'] ?? null) : null,
+        'callback_pct'   => ($stats['calls']['missed'] ?? 0) > 0 ? ($stats['calls']['callback_pct'] ?? null) : null,
+        'dup_pct'        => $stats['quality']['dup_pct'] ?? null,
+        'no_phone_pct'   => $stats['quality']['no_phone_pct'] ?? null,
         'new_contacts'   => $stats['contacts']['new'] ?? null,
     ];
     return array_filter($v, fn($x) => $x !== null);
@@ -555,6 +637,27 @@ function crm_findings(array $stats): array
         }
         $add('speed', $level, $text, ['lead_reply']);
     }
+    if (($k = $stats['calls'] ?? null) && $k['inbound'] >= 5) {
+        $missedPct = (int) $k['missed_pct'];
+        $back = $k['callback_pct'];
+        $level = $missedPct >= 20 && ($back === null || $back < 70) ? 'broken' : ($missedPct >= 10 ? 'weak' : 'ok');
+        $add('speed', $level, $k['missed'] . ' of ' . $k['inbound'] . ' inbound calls (' . $missedPct . '%) were missed'
+            . ($k['missed'] > 0 && $back !== null ? '; ' . $back . '% of those got a call, text or email back within 24 hours.' : '.'));
+    }
+    if (isset($stats['contacts']['after_hours_pct']) && $stats['contacts']['after_hours_pct'] !== null) {
+        $ah = (int) $stats['contacts']['after_hours_pct'];
+        $fast = $stats['speed']['after_hours_fast_pct'] ?? null;
+        $level = $ah >= 30 && ($fast === null || $fast < 50) ? 'weak' : 'ok';
+        $add('speed', $level, $ah . '% of new leads arrive after hours or on weekends'
+            . ($fast !== null && ($stats['speed']['after_hours_sampled'] ?? 0) > 0 ? '; ' . $fast . '% of those got a reply within 15 minutes.' : '.'));
+    }
+    if ($q = $stats['quality'] ?? null) {
+        $worst = max((int) $q['no_phone_pct'], (int) $q['dup_pct']);
+        if ($worst >= 10 || (int) $q['no_email_pct'] >= 40) {
+            $add('lead_capture', $worst >= 40 ? 'broken' : 'weak', 'CRM data: ' . $q['no_phone_pct'] . '% of new contacts have no phone number, '
+                . $q['no_email_pct'] . '% no email, and ' . $q['dup_pct'] . '% look like duplicates. AI agents need clean contact data.');
+        }
+    }
     if (($f = $stats['followup'] ?? null) && $f['avg_touches'] !== null) {
         $level = ($f['one_or_less_pct'] ?? 0) >= 50 ? 'broken' : ($f['avg_touches'] < 3 ? 'weak' : 'ok');
         $add('followup', $level, 'New leads got ' . $f['avg_touches'] . ' follow-ups on average in their first 30 days. '
@@ -630,4 +733,57 @@ function journey_full(int $licenseId, string $industry, array $aggregate): array
     $chain = chain_status($industry ?: 'other', load_chain($licenseId), chain_evidence($aggregate), $tests, $found['links']);
     $stations = stations_status(load_stations($licenseId), station_evidence($aggregate), $tests, $chain['rows'], $found['stations']);
     return ['chain' => $chain, 'stations' => $stations, 'crm' => $crm];
+}
+
+/* ------------------------------------------------------------------ */
+/* Targets agreed with the client (e.g. reply within 5 minutes 80%)    */
+/* ------------------------------------------------------------------ */
+
+const TARGET_KPIS = ['never_pct', 'median_minutes', 'within5_pct', 'avg_touches', 'show_rate', 'rebooked_pct', 'close_rate', 'stuck', 'missed_call_pct', 'callback_pct'];
+
+function load_targets(int $licenseId): array
+{
+    $t = profile_data($licenseId)['targets'] ?? [];
+    return is_array($t) ? $t : [];
+}
+
+function save_targets(int $licenseId, array $post): void
+{
+    $out = [];
+    foreach (TARGET_KPIS as $k) {
+        $v = trim((string) ($post['target_' . $k] ?? ''));
+        if ($v !== '' && is_numeric($v)) {
+            $out[$k] = (float) $v;
+        }
+    }
+    write_profile_data($licenseId, array_merge(profile_data($licenseId), ['targets' => $out]));
+}
+
+/** Rows: label, target, now, status (met / not_met / no_data). */
+function targets_status(array $crm, array $targets): array
+{
+    $hist = crm_history($crm);
+    $now = $hist ? end($hist)['kpis'] : [];
+    $rows = [];
+    foreach ($targets as $k => $target) {
+        if (!isset(CRM_KPIS[$k])) {
+            continue;
+        }
+        [$label, $better, $fmt] = CRM_KPIS[$k];
+        $cur = $now[$k] ?? null;
+        $status = $cur === null ? 'no_data' : (($better === 'down' ? $cur <= $target : $cur >= $target) ? 'met' : 'not_met');
+        $rows[] = ['label' => $label, 'target' => ($better === 'down' ? 'at most ' : 'at least ') . crm_format($fmt, $target),
+            'now' => $cur === null ? '—' : crm_format($fmt, $cur), 'status' => $status];
+    }
+    return $rows;
+}
+
+function targets_prompt_text(array $crm, array $targets): string
+{
+    $rows = targets_status($crm, $targets);
+    if (!$rows) {
+        return '- (No targets set.)';
+    }
+    return implode("\n", array_map(fn($r) => '- ' . $r['label'] . ': target ' . $r['target'] . ', now ' . $r['now']
+        . ' (' . ['met' => 'met', 'not_met' => 'not met yet', 'no_data' => 'no data yet'][$r['status']] . ')', $rows));
 }

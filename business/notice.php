@@ -38,11 +38,12 @@ render_header('Notice to employees');
       <li>How long each website is in use, and when you switch from one website to another.</li>
       <li>Whether the computer is idle, so idle time is not counted.</li>
       <li>The role you choose (for example "Sales").</li>
+      <li>Your answers to 3 optional questions when you send your audit (the task you repeat most, how long it takes, what slows you down), only if you fill them in.</li>
     </ul>
 
     <h2>What it never records</h2>
     <ul>
-      <li>What you type, read or click, including emails, messages, documents and forms.</li>
+      <li>What you type, read or click on websites, including emails, messages, documents and forms.</li>
       <li>Passwords, screenshots, keystrokes, files on your computer, or anything outside Chrome.</li>
       <li>Anything in incognito windows.</li>
     </ul>

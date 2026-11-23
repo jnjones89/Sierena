@@ -220,3 +220,33 @@ function render_crm_compare(array $crm, bool $forCustomer = true): void
     }
     echo '</table></div><p class="muted small">From ' . count($hist) . ' checks of ' . ($forCustomer ? 'your' : 'their') . ' GoHighLevel. ▲ better · ▼ worse.</p>';
 }
+
+/** The team's own answers (task they repeat most, time a day, what slows them down). */
+function render_team_notes(array $notes, bool $forCustomer = true): void
+{
+    if (!$notes) {
+        echo '<p class="muted small">' . ($forCustomer ? 'Answers show up here when your team sends their audits.' : 'No answers yet.') . '</p>';
+        return;
+    }
+    echo '<div class="table-wrap"><table><tr><th>Role</th><th>Task they repeat most</th><th>Time a day</th><th>What slows them down</th></tr>';
+    foreach ($notes as $n) {
+        echo '<tr><td>' . h($n['role']) . '</td><td>' . h($n['repeatedTask'] ?: '—') . '</td><td>' . h($n['timePerDay'] ?: '—')
+            . '</td><td>' . h($n['slowsDown'] ?: '—') . '</td></tr>';
+    }
+    echo '</table></div>';
+}
+
+/** Targets agreed with the client, against their latest CRM numbers. */
+function render_targets(array $crm, array $targets): void
+{
+    $rows = targets_status($crm, $targets);
+    if (!$rows) {
+        return;
+    }
+    echo '<div class="table-wrap"><table class="compare"><tr><th>Target</th><th>Goal</th><th>Now</th><th></th></tr>';
+    foreach ($rows as $r) {
+        $badge = ['met' => '<span class="badge green">✓ Met</span>', 'not_met' => '<span class="badge red">Not yet</span>', 'no_data' => '<span class="muted small">No data yet</span>'][$r['status']];
+        echo '<tr><td>' . h($r['label']) . '</td><td>' . h($r['target']) . '</td><td><b>' . h($r['now']) . '</b></td><td>' . $badge . '</td></tr>';
+    }
+    echo '</table></div>';
+}

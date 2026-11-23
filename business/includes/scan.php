@@ -22,6 +22,17 @@ const SCAN_CHAT = [
     'zdassets.com' => 'Zendesk chat', 'tidio' => 'Tidio', 'crisp.chat' => 'Crisp', 'olark' => 'Olark', 'freshchat' => 'Freshchat',
     'smartsupp' => 'Smartsupp', 'gorgias' => 'Gorgias',
 ];
+const SCAN_TECH = [
+    'googletagmanager.com' => 'Google Tag Manager', 'google-analytics.com' => 'Google Analytics', 'gtag(' => 'Google Analytics',
+    'googleadservices.com' => 'Google Ads tag', 'connect.facebook.net' => 'Meta Pixel', 'fbq(' => 'Meta Pixel',
+    'analytics.tiktok.com' => 'TikTok Pixel', 'clarity.ms' => 'Microsoft Clarity', 'hotjar' => 'Hotjar',
+    'leadconnectorhq' => 'GoHighLevel', 'msgsndr' => 'GoHighLevel', 'js.hs-scripts.com' => 'HubSpot', 'hsforms' => 'HubSpot',
+    'list-manage.com' => 'Mailchimp', 'klaviyo' => 'Klaviyo', 'activecampaign' => 'ActiveCampaign', 'pardot' => 'Salesforce',
+    'zohopublic' => 'Zoho', 'wp-content' => 'WordPress', 'wixstatic' => 'Wix', 'squarespace' => 'Squarespace',
+    'cdn.shopify.com' => 'Shopify', 'webflow' => 'Webflow', 'godaddy' => 'GoDaddy site builder', 'recaptcha' => 'reCAPTCHA',
+];
+const SCAN_ANALYTICS = ['Google Tag Manager', 'Google Analytics', 'Microsoft Clarity', 'Hotjar'];
+
 const SCAN_SOCIAL = [
     'facebook.com' => 'Facebook', 'instagram.com' => 'Instagram', 'linkedin.com' => 'LinkedIn', 'tiktok.com' => 'TikTok',
     'youtube.com' => 'YouTube', 'twitter.com' => 'X', 'x.com' => 'X', 'pinterest.com' => 'Pinterest', 'yelp.com' => 'Yelp',
@@ -177,6 +188,9 @@ function website_scan(string $url): array
     $out['booking'] = array_values(array_unique(array_filter(array_map(fn($k) => str_contains($lower, $k) ? SCAN_BOOKING[$k] : null, array_keys(SCAN_BOOKING)))));
     $out['chat'] = array_values(array_unique(array_filter(array_map(fn($k) => str_contains($lower, $k) ? SCAN_CHAT[$k] : null, array_keys(SCAN_CHAT)))));
     $out['socials'] = array_values(array_unique(array_filter(array_map(fn($k) => preg_match('#https?://(www\.)?' . preg_quote($k, '#') . '/[a-z0-9_.-]+#i', $all) ? SCAN_SOCIAL[$k] : null, array_keys(SCAN_SOCIAL)))));
+    $out['tech'] = array_values(array_unique(array_filter(array_map(fn($k) => str_contains($lower, $k) ? SCAN_TECH[$k] : null, array_keys(SCAN_TECH)))));
+    $out['nmls'] = (bool) preg_match('#\bNMLS\s*(?:\#|ID|No\.?)?\s*:?\s*\d{3,}#i', $text);
+    $out['license_no'] = (bool) preg_match('#\b(?:Lic(?:ense)?\.?|CA DRE|DRE)\s*(?:\#|No\.?|Number)\s*:?\s*[A-Z0-9-]{4,}#i', $text);
     $out['privacy'] = (bool) preg_match('#privacy[\s-]*(policy|notice)?#i', $text . ' ' . implode(' ', array_keys($pages)));
     $out['terms'] = (bool) preg_match('#terms (of (service|use)|and conditions)|terms-(of|and)#i', $text . ' ' . implode(' ', array_keys($pages)));
 
@@ -222,7 +236,7 @@ function website_scan(string $url): array
 }
 
 /** Turn a scan into Public findings suggestions: [check id => [result, note]]. */
-function scan_suggestions(array $s): array
+function scan_suggestions(array $s, string $industry = ''): array
 {
     if (empty($s['ok'])) {
         return [];
@@ -259,6 +273,19 @@ function scan_suggestions(array $s): array
     $c[] = $s['terms'] ? 'terms found' : 'no terms found';
     $sug['pub_compliance'] = [$s['privacy'] ? ($s['https'] ? 'ok' : 'weak') : 'broken', ucfirst(implode('; ', $c)) . '. Check industry licenses and disclosures by hand.'];
 
+    $tech = (array) ($s['tech'] ?? []);
+    $hasAnalytics = (bool) array_intersect($tech, SCAN_ANALYTICS);
+    $sug['pub_tracking'] = [$hasAnalytics ? 'ok' : 'weak', ($tech ? 'Found: ' . implode(', ', $tech) : 'No tracking or marketing tools found')
+        . ($hasAnalytics ? '' : '. Without analytics they can\'t tell which marketing brings leads.')];
+
+    if (in_array($industry, ['lending', 'funding'], true)) {
+        $sug['pub_license'] = $s['nmls']
+            ? ['', 'NMLS number shown on the website. Check it is active in NMLS Consumer Access.']
+            : ['weak', 'No NMLS number found on the website. Lenders must show it; check NMLS Consumer Access.'];
+    } elseif ($s['license_no'] ?? false) {
+        $sug['pub_license'] = ['', 'A license number is shown on the website. Check it is active with the state.'];
+    }
+
     $e = $s['email_dns'] ?? [];
     if (($e['mx'] ?? null) !== null) {
         $parts = [($e['spf'] ? 'SPF set' : 'no SPF'), ($e['dmarc'] ? 'DMARC ' . $e['dmarc'] : 'no DMARC')];
@@ -274,7 +301,7 @@ function apply_scan(int $licenseId, array $scan): int
     $data = profile_data($licenseId);
     $pub = (array) ($data['public'] ?? []);
     $n = 0;
-    foreach (scan_suggestions($scan) as $id => [$result, $note]) {
+    foreach (scan_suggestions($scan, (string) ($data['industry'] ?? '')) as $id => [$result, $note]) {
         $cur = $pub[$id] ?? null;
         $byHand = $cur && ($cur['result'] ?? '') !== '' && empty($cur['from_scan']);
         if ($byHand) {

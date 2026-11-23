@@ -21,6 +21,10 @@ const PUBLIC_CHECKS = [
         'Open the site on a phone. Does it load in a few seconds and is the form easy to use?'],
     'pub_social'       => ['lead_capture', 'Social media activity',
         'When was the last post on their main channels? Do comments get answered?'],
+    'pub_tracking'     => ['lead_capture', 'Website tracking and tools',
+        'Analytics, ad pixels, and which CRM, booking or email tool the site runs on. (The website scan checks this.)'],
+    'pub_ads'          => ['lead_capture', 'Ads they are running',
+        'Meta Ad Library (facebook.com/ads/library) and Google Ads Transparency Center (adstransparency.google.com): are they running ads, and do the ads send people to a page with a form or just the home page?'],
     'pub_test_call'    => ['speed', 'Test phone call',
         'Call during business hours. Answered live? If voicemail, how long until a call back?'],
     'pub_test_dm'      => ['speed', 'Test DM or chat',
@@ -37,6 +41,12 @@ const PUBLIC_CHECKS = [
         'Does the owner reply to Google reviews, especially the bad ones?'],
     'pub_compliance'   => ['onboarding', 'Public compliance basics',
         'Privacy policy, required licenses or disclosures for their industry shown on the site.'],
+    'pub_license'      => ['onboarding', 'License lookup',
+        'Is their license active? NMLS Consumer Access (nmlsconsumeraccess.org) for lenders, the state insurance department or NIPR for insurance, the state board for contractors, healthcare and real estate.'],
+    'pub_jobs'         => ['delivery', 'Job postings',
+        'Indeed, LinkedIn or their careers page: hiring a receptionist, admin, data entry or follow-up person usually means manual work an agent could take on.'],
+    'pub_reputation'   => ['retention', 'Reputation and complaints',
+        'BBB rating and complaints, Yelp, Facebook reviews. For lenders, funders and credit repair, also the CFPB complaint database (consumerfinance.gov/data-research/consumer-complaints).'],
 ];
 
 /** What we found: good / needs work / broken / not checked. */
@@ -141,8 +151,9 @@ function public_prompt_text(array $public): string
     $lines = [];
     foreach (PUBLIC_CHECKS as $id => [$station, $label]) {
         $r = $public[$id] ?? null;
-        if ($r && ($r['result'] ?? '') !== '') {
-            $lines[] = '- ' . (stations()[$station]['title'] ?? $station) . ' / ' . $label . ': ' . PUBLIC_RESULTS[$r['result']]
+        if ($r && (($r['result'] ?? '') !== '' || ($r['note'] ?? '') !== '')) {
+            $lines[] = '- ' . (stations()[$station]['title'] ?? $station) . ' / ' . $label . ': '
+                . (($r['result'] ?? '') !== '' ? PUBLIC_RESULTS[$r['result']] : 'Info')
                 . (($r['note'] ?? '') !== '' ? ' (' . $r['note'] . ')' : '');
         }
     }

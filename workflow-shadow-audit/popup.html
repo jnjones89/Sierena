@@ -135,6 +135,8 @@
     details.more summary { cursor: pointer; padding: 9px 12px; font-weight: 600; list-style: none; }
     details.more summary::-webkit-details-marker { display: none; }
     details.more .body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+    textarea.tq { width: 100%; font: inherit; font-size: 12.5px; padding: 8px; border-radius: 8px; border: 1px solid var(--border); resize: vertical; box-sizing: border-box; }
+    #teamQs .hint { font-size: 11px; color: var(--muted); margin: 0; }
 
     .msg { font-size: 11.5px; min-height: 14px; color: var(--muted); }
     .msg.error { color: var(--red); } .msg.ok { color: var(--green); }
@@ -291,6 +293,27 @@
         </div>
 
         <div id="businessBox" class="actions hidden">
+          <details id="teamQs" class="more">
+            <summary>3 quick questions before you send (optional)</summary>
+            <div class="body">
+              <label class="field">What task do you repeat most?
+                <textarea id="tqTask" class="tq" rows="2" maxlength="200" placeholder="e.g. Copying new leads from email into the CRM"></textarea>
+              </label>
+              <label class="field">About how long does it take you a day?
+                <select id="tqTime">
+                  <option value="">Pick one</option>
+                  <option value="lt30">Under 30 minutes</option>
+                  <option value="30_60">30–60 minutes</option>
+                  <option value="1_2h">1–2 hours</option>
+                  <option value="2h_plus">More than 2 hours</option>
+                </select>
+              </label>
+              <label class="field">What slows you down the most?
+                <textarea id="tqSlow" class="tq" rows="2" maxlength="200" placeholder="e.g. Waiting on documents from clients"></textarea>
+              </label>
+              <p class="hint">Sent with your audit. Include work outside Chrome too: phone calls, desktop apps, paperwork.</p>
+            </div>
+          </details>
           <button id="syncBtn" class="primary" type="button">Send to my Business Portal</button>
           <button id="portalBtn" type="button">Open Business Portal ↗</button>
           <details class="more">
