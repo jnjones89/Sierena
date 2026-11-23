@@ -19,6 +19,11 @@ if (!preg_match('/^cs_[A-Za-z0-9_]{10,255}$/', $sessionId)) {
         $license = fulfill_checkout_session($session);
         if (!$license) {
             $pending = true; // e.g. bank payment still processing
+        } elseif (strtotime((string) $license['created_at']) > time() - 3600) {
+            // The buyer just paid in this browser: sign them in once. Later visits use the emailed sign-in link.
+            start_session();
+            session_regenerate_id(true);
+            $_SESSION['license_id'] = (int) $license['id'];
         }
     } catch (Throwable $e) {
         error_log('[SWA success] ' . $e->getMessage());
@@ -51,7 +56,7 @@ render_header('Payment confirmed');
       <li>Everyone works normally for a few days.</li>
       <li>Each person clicks <b>Send to my Business Portal</b>.</li>
       <?php endif; ?>
-      <li><a href="portal.php">Sign in to your Business Portal</a> with your email and key, fill in your business profile and the Back-Office Check, then <?= ai_reports_enabled() ? 'get your instant AI report. Our team follows up with your final plan.' : 'our team sends your final plan.' ?></li>
+      <li>Open your <a href="portal.php">Business Portal</a> (you're signed in on this browser; next time, sign in with your email and we'll send you a link), fill in your business profile and the Back-Office Check, then <?= ai_reports_enabled() ? 'get your instant AI report. Our team follows up with your final plan.' : 'our team sends your final plan.' ?></li>
     </ol>
     <a class="btn primary" href="portal.php">Open Business Portal →</a>
   </section>

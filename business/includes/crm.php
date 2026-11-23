@@ -23,9 +23,8 @@ const CRM_SCOPES = [
 function crm_key(): string
 {
     $k = (string) cfg_opt('data_key', '');
-    if ($k === '') {
-        // Fallback: derived from the admin password. Changing it means clients reconnect.
-        $k = 'swa-crm|' . (string) cfg('admin_password');
+    if (strlen($k) < 16) {
+        throw new RuntimeException('data_key is not set in the config file.');
     }
     return hash('sha256', $k, true);
 }
@@ -38,6 +37,11 @@ function crm_encrypt(string $plain): string
 
 function crm_decrypt(string $stored): ?string
 {
+    try {
+        crm_key();
+    } catch (Throwable $e) {
+        return null; // no data_key: treat as not connected
+    }
     $raw = base64_decode($stored, true);
     if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
         return null;
@@ -198,6 +202,9 @@ function crm_run_check(string $locationId, string $token): array
             }
         }
         arsort($sources);
+        // Keep only source labels shared by 3 or more new contacts (channels like "Facebook Ads"),
+        // so a one-off label that might name a person is never stored.
+        $sources = array_filter($sources, fn($n) => $n >= 3);
         $keys = array_filter(array_column($contacts, 'key'));
         $dups = count($keys) - count(array_unique($keys));
         $stats['quality'] = [
@@ -431,6 +438,9 @@ function crm_connect(int $licenseId, string $locationId, string $token): string
     }
     if (strlen($token) < 20 || strlen($token) > 400 || preg_match('/\s/', $token)) {
         return 'That token does not look right. Copy it again from Settings → Private Integrations.';
+    }
+    if (strlen((string) cfg_opt('data_key', '')) < 16) {
+        return 'The CRM check is not set up on our side yet. Please contact us.';
     }
     $stats = crm_run_check($locationId, $token);
     if (!isset($stats['contacts']) && !isset($stats['calendar']) && !isset($stats['deals'])) {
@@ -673,7 +683,7 @@ function crm_findings(array $stats): array
         }
         if ($cal['noshow'] > 0 && $cal['rebooked_pct'] !== null) {
             $level = $cal['rebooked_pct'] < 50 ? 'broken' : ($cal['rebooked_pct'] < 80 ? 'weak' : 'ok');
-            $add('conversion', $level, 'Only ' . $cal['rebooked_pct'] . '% of no-shows booked again.', ['no_show']);
+            $add('conversion', $level, ($cal['rebooked_pct'] < 80 ? 'Only ' : '') . $cal['rebooked_pct'] . '% of no-shows booked again.', ['no_show']);
         }
     }
     if ($d = $stats['deals'] ?? null) {

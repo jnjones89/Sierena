@@ -29,5 +29,6 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "homepage_url": "https://sirenaflow.com/business/"
+  "homepage_url": "https://sirenaflow.com/business/",
+  "incognito": "not_allowed"
 }

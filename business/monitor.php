@@ -41,6 +41,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
 
 // Start checkout.
 csrf_check();
+if ($license['status'] !== 'active') {
+    back_to_portal('This account was closed. Contact us to start again.', 'error');
+}
 if (license_monitoring($license)) {
     back_to_portal('Your subscription is already on.');
 }

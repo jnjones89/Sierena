@@ -182,7 +182,7 @@ function notify_manual_license(array $license): void
         . "1. Each person adds the Workflow Shadow Audit extension to Chrome" . ($ext !== '' ? " ($ext)" : ' (we will send you the install file)') . ",\n"
         . "   clicks \"Have a team key?\", pastes this key and turns tracking on.\n"
         . "2. Everyone works normally for a few days, then clicks \"Send to my Business Portal\".\n"
-        . "3. Sign in to your Business Portal with this email and key: " . site_url('portal.php') . "\n\n"
-        . "Keep this key private.\n\n— $brand\n"
+        . "3. Open your Business Portal: " . site_url('portal.php') . " — enter this email and we'll send you a sign-in link.\n\n"
+        . "The key works in the extension only; it doesn't open your portal.\n\n— $brand\n"
     );
 }

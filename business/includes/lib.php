@@ -92,6 +92,7 @@ function ensure_schema(PDO $pdo): void
         $pdo->query('SELECT 1 FROM ghl_log LIMIT 1');
         $pdo->query('SELECT 1 FROM feedback LIMIT 1');
         $pdo->query('SELECT agent FROM leads LIMIT 1');
+        $pdo->query('SELECT marketing_opt_in FROM leads LIMIT 1');
         return; // schema is current
     } catch (PDOException $e) {
         // create / upgrade below
@@ -395,6 +396,9 @@ function send_mail(string $to, string $subject, string $body): bool
         'Content-Type: text/plain; charset=UTF-8',
     ];
     if (getenv('SWA_DISABLE_MAIL')) {
+        if ($log = getenv('SWA_MAIL_LOG')) { // tests only
+            @file_put_contents($log, json_encode(['to' => $to, 'body' => $body]) . "\n", FILE_APPEND);
+        }
         return true;
     }
     return @mail($to, $subject, $body, implode("\r\n", $headers), '-f' . $from);
@@ -418,9 +422,14 @@ function stripe_request(string $method, string $path, array $params = []): array
         if ($params) {
             $url .= '?' . http_build_query($params);
         }
-    } else {
+    } elseif ($method === 'POST') {
         $opts[CURLOPT_POST]       = true;
         $opts[CURLOPT_POSTFIELDS] = http_build_query($params);
+    } else {
+        $opts[CURLOPT_CUSTOMREQUEST] = $method; // e.g. DELETE a subscription
+        if ($params) {
+            $opts[CURLOPT_POSTFIELDS] = http_build_query($params);
+        }
     }
     $opts[CURLOPT_URL] = $url;
     curl_setopt_array($ch, $opts);
@@ -485,6 +494,63 @@ function generate_license_key(): string
 function normalize_key(string $key): string
 {
     return strtoupper(trim($key));
+}
+
+/* ------------------------------------------------------------------ */
+/* Owner sign-in: a one-time link emailed to the account email.        */
+/* The team key works in the extension only; it never opens the portal. */
+/* ------------------------------------------------------------------ */
+
+function kv_put(string $k, string $v): void
+{
+    $pdo = db();
+    $pdo->prepare('DELETE FROM kv WHERE k = ?')->execute([$k]);
+    $pdo->prepare('INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?)')->execute([$k, $v, time()]);
+}
+
+function kv_take(string $k): ?string
+{
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT v FROM kv WHERE k = ?');
+    $stmt->execute([$k]);
+    $v = $stmt->fetchColumn();
+    $pdo->prepare('DELETE FROM kv WHERE k = ?')->execute([$k]);
+    return $v === false ? null : (string) $v;
+}
+
+/** Email a sign-in link for every account under this email. Always quiet about whether the email exists. */
+function send_login_links(string $email): void
+{
+    $email = strtolower(trim($email));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return;
+    }
+    $stmt = db()->prepare("SELECT * FROM licenses WHERE email = ? AND status != 'deleted' ORDER BY id DESC LIMIT 10");
+    $stmt->execute([$email]);
+    $lines = [];
+    foreach ($stmt->fetchAll() as $lic) {
+        $tok = bin2hex(random_bytes(24));
+        kv_put('login_' . hash('sha256', $tok), json_encode(['lid' => (int) $lic['id'], 'exp' => time() + 1800]));
+        $lines[] = ($lic['company'] ?: plan_name($lic)) . ":\n    " . site_url('portal.php?signin=' . $tok);
+    }
+    if (!$lines) {
+        return;
+    }
+    $brand = (string) cfg('brand_name');
+    send_mail($email, "Your $brand sign-in link",
+        "Click to sign in to your Business Portal (works once, for 30 minutes):\n\n" . implode("\n\n", $lines)
+        . "\n\nDidn't ask for this? You can ignore this email.\n\n— $brand\n");
+}
+
+/** Returns the license id for a valid, unused, unexpired link. */
+function use_login_link(string $tok): ?int
+{
+    if (!preg_match('/^[a-f0-9]{48}$/', $tok)) {
+        return null;
+    }
+    $raw = kv_take('login_' . hash('sha256', $tok));
+    $d = $raw ? json_decode($raw, true) : null;
+    return ($d && ($d['exp'] ?? 0) >= time()) ? (int) $d['lid'] : null;
 }
 
 function find_license_by_key(string $key): ?array
@@ -710,10 +776,11 @@ function notify_new_license(array $license): void
         . ((int) $license['seats'] === 1 ? "It works on one computer while your subscription is active.\n\n" : "It works for up to {$license['seats']} people while your subscription is active.\n\n")
         . "1. Each person installs the Workflow Shadow Audit extension, clicks \"Have a team key?\", pastes this key and turns tracking on.\n"
         . "2. Everyone works normally for a few days, then clicks \"Send to my Business Portal\".\n"
-        . "3. Sign in to your Business Portal with this email and key. Fill in your business profile and the Back-Office Check,\n"
+        . "3. Sign in to your Business Portal with this email (we email you a link). Fill in your business profile and the Back-Office Check,\n"
         . (ai_reports_enabled() ? "   then get your instant AI report. Our team follows up with your final plan:\n    " : "   and our team sends your final plan:\n    ")
         . site_url('portal.php') . "\n\n"
-        . "Keep this key private — anyone with it can see your company's portal.\n\n— $brand\n"
+        . "Share this key only with the people you want audited. It works in the extension only: your Business Portal\n"
+        . "is opened with a sign-in link sent to this email address.\n\n— $brand\n"
     );
     send_mail(
         (string) cfg('owner_email'),
@@ -867,10 +934,11 @@ function sanitize_audit_payload($payload): ?array
     $notes = null;
     if (is_array($payload['teamNotes'] ?? null)) {
         $n = $payload['teamNotes'];
-        $clip = fn($v) => mb_substr(trim(preg_replace('/\s+/', ' ', (string) $v)), 0, 200);
+        $clip = fn($v) => is_scalar($v) ? mb_substr(trim(preg_replace('/\s+/', ' ', (string) $v)), 0, 200) : '';
+        $time = is_string($n['timePerDay'] ?? null) ? $n['timePerDay'] : '';
         $notes = [
             'repeatedTask' => $clip($n['repeatedTask'] ?? ''),
-            'timePerDay'   => isset(TEAM_TIME_OPTIONS[$n['timePerDay'] ?? '']) ? (string) $n['timePerDay'] : '',
+            'timePerDay'   => isset(TEAM_TIME_OPTIONS[$time]) ? $time : '',
             'slowsDown'    => $clip($n['slowsDown'] ?? ''),
         ];
         if (implode('', $notes) === '') {
@@ -2055,6 +2123,17 @@ function export_customer_data(array $license): array
 function delete_customer_data(array $license): void
 {
     $lid = (int) $license['id'];
+    // Stop billing too: deleting your data ends the subscription right away.
+    if (!empty($license['monitor_subscription_id']) && license_monitoring($license)) {
+        try {
+            stripe_request('DELETE', 'subscriptions/' . rawurlencode((string) $license['monitor_subscription_id']));
+        } catch (Throwable $e) {
+            log_issue('billing', 'Could not cancel the subscription for ' . ($license['company'] ?: $license['email'])
+                . ' after they deleted their data. Cancel it in Stripe: ' . $e->getMessage());
+        }
+        $pdo0 = db();
+        $pdo0->prepare("UPDATE licenses SET monitor_status = 'canceled' WHERE id = ?")->execute([$lid]);
+    }
     $pdo = db();
     foreach (['audits', 'profiles', 'reports', 'devices', 'feedback'] as $table) {
         $pdo->prepare("DELETE FROM $table WHERE license_id = ?")->execute([$lid]);

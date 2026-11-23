@@ -394,11 +394,13 @@ async function revalidateBusinessKey(force) {
       profile.access = accessFromResult(a.value, result, a);
     } else if (result.ok && !result.valid) {
       profile.access = null;
+      await sendMessage({ type: 'setEnabled', enabled: false }); // the audit ended: stop recording
       showToast(result.reason || 'Your team key is no longer active.', 'error');
     }
   } catch (e) {
     if (Date.now() - last > OFFLINE_GRACE_MS) {
       profile.access = null;
+      await sendMessage({ type: 'setEnabled', enabled: false });
       showToast('Connect to the internet to re-check your team key.', 'error');
     }
   }

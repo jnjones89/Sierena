@@ -40,6 +40,16 @@ function go(string $page, string $msg = '', string $kind = 'ok', array $query = 
     redirect(portal_url($page, $query));
 }
 
+if (isset($_GET['signin'])) {
+    $lidFromLink = rate_limit('signin', 30, 600) ? use_login_link((string) $_GET['signin']) : null;
+    if ($lidFromLink) {
+        session_regenerate_id(true);
+        $_SESSION['license_id'] = $lidFromLink;
+        go('home');
+    }
+    go('home', 'That sign-in link has expired or was already used. Enter your email to get a new one.', 'error');
+}
+
 $license = isset($_SESSION['license_id']) ? find_license_by_id((int) $_SESSION['license_id']) : null;
 $active  = license_is_active($license);
 
@@ -53,14 +63,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (!rate_limit('login', 10, 600)) {
             go('home', 'Too many tries. Please wait 10 minutes.', 'error');
         }
-        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
-        $found = find_license_by_key((string) ($_POST['key'] ?? ''));
-        if (!$found || !hash_equals(strtolower($found['email']), $email)) {
-            go('home', "That email and team key don't match. Check both and try again.", 'error');
-        }
-        session_regenerate_id(true);
-        $_SESSION['license_id'] = (int) $found['id'];
-        go('home');
+        send_login_links((string) ($_POST['email'] ?? ''));
+        go('home', 'If that email has an account with us, we just sent you a sign-in link. It works once, for 30 minutes. Check your spam folder too.');
     }
 
     if ($action === 'download_data' && $license) {
@@ -75,6 +79,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (trim((string) ($_POST['confirm'] ?? '')) !== 'DELETE') {
             go('help', 'To delete your data, type DELETE in the box.', 'error');
         }
+        // (delete_customer_data also cancels the monthly subscription.)
         delete_customer_data($license);
         log_issue('data_deleted', ($license['company'] ?: $license['email']) . ' deleted their data.');
         $_SESSION = [];
@@ -95,6 +100,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         go('home', 'Your subscription has ended. Restart it on the Home page to keep going.', 'error');
     }
     $lid = (int) $license['id'];
+
+    if ($action === 'remove_device') {
+        db()->prepare('DELETE FROM devices WHERE id = ? AND license_id = ?')->execute([(int) ($_POST['device'] ?? 0), $lid]);
+        go('team', 'Removed. That seat is free again.');
+    }
 
     if ($action === 'save_profile') {
         $saved = save_profile($lid, $_POST);
@@ -275,6 +285,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 ? "You've reached today's limit. Please try again tomorrow."
                 : "You've used all the instant AI reports included with your audit. Our team's final plan and the copy-and-paste prompt are still available.", 'error');
         }
+        // One report at a time per customer, so double clicks can't start several paid AI calls.
+        $lockKey = 'report_lock_' . $lid;
+        $lockStmt = db()->prepare('SELECT updated_at FROM kv WHERE k = ?');
+        $lockStmt->execute([$lockKey]);
+        $lockedAt = (int) $lockStmt->fetchColumn();
+        if ($lockedAt > time() - 300) {
+            go('report', 'Your report is already being written. Give it a minute or two, then refresh.', 'error');
+        }
+        kv_put($lockKey, '1');
         // Writing the report can take a minute or two.
         @set_time_limit(300);
         ignore_user_abort(true);
@@ -283,9 +302,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $prompt = build_business_prompt($license, load_profile($lid), aggregate_audits(list_audits($lid)), load_checklist($lid), load_tools($lid));
             $result = generate_ai_report($prompt);
             save_report($lid, 'ai', $result['text'], $result['model']);
+            kv_take($lockKey);
         } catch (Throwable $e) {
             error_log('[SWA report] ' . $e->getMessage());
             log_issue('report', ($license['company'] ?: $license['email']) . ': ' . $e->getMessage());
+            kv_take($lockKey);
             start_session();
             go('report', "We couldn't write your report right now. Please try again in a few minutes.", 'error');
         }
@@ -319,17 +340,16 @@ if (!$license):
     $showFlash();
 ?>
   <h1>Sign in</h1>
-  <p class="lead">Use the email you paid with and your team key.</p>
+  <p class="lead">Enter your account email and we'll email you a sign-in link. No password needed.</p>
   <section class="card" style="max-width:460px">
     <form method="post" action="portal.php">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="login">
       <label>Email <input type="email" name="email" required autocomplete="email"></label>
-      <label>Team key <span class="hint">It starts with AUDIT- and was in your email.</span>
-        <input type="text" name="key" required placeholder="AUDIT-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></label>
-      <button class="btn primary block" type="submit">Sign in</button>
+      <button class="btn primary block" type="submit">Email me a sign-in link</button>
     </form>
   </section>
+  <p class="muted small">On a team? You don't need to sign in here. Just use the extension with your team key.</p>
   <p class="muted small">Don't have a team key yet? <a href="./">See Team Audits</a>.</p>
 <?php
     render_footer();
@@ -766,13 +786,14 @@ elseif ($page === 'team'):
       <p class="muted">No one yet. People show up here as soon as they paste the team key into the extension.</p>
     <?php else: ?>
       <div class="table-wrap"><table>
-        <tr><th>Role</th><th>Joined</th><th>Last active</th><th>Audit sent?</th></tr>
+        <tr><th>Role</th><th>Joined</th><th>Last active</th><th>Audit sent?</th><th></th></tr>
         <?php foreach ($devices as $d): ?>
           <tr>
             <td><?= h($d['role_tag'] ?: 'Not set') ?></td>
             <td><?= h(format_date($d['first_seen'])) ?></td>
             <td><?= h(format_date($d['last_seen'])) ?></td>
             <td><?= (int) $d['audits_sent'] > 0 ? '<span class="badge green">Yes</span>' : '<span class="badge">Not yet</span>' ?></td>
+            <td><?php if ($active): ?><form class="inline" method="post" action="portal.php" onsubmit="return confirm('Remove this computer? It frees the seat; that person can join again with the key.')"><?= csrf_field() ?><input type="hidden" name="action" value="remove_device"><input type="hidden" name="device" value="<?= (int) $d['id'] ?>"><button class="btn small" type="submit">Remove</button></form><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>
       </table></div>
@@ -1163,7 +1184,7 @@ elseif ($page === 'help'):
     <form class="inline" method="post" action="portal.php"><?= csrf_field() ?><input type="hidden" name="action" value="download_data"><button class="btn" type="submit">Download my data</button></form>
     <details>
       <summary>Delete my company's data</summary>
-      <p class="muted small">This deletes your audits, answers, tools, reports and connected computers. It can't be undone. We keep only your purchase record for receipts.</p>
+      <p class="muted small">This deletes your audits, answers, tools, reports and connected computers. It also cancels your monthly subscription right away. It can't be undone. We keep only your purchase record for receipts.</p>
       <form method="post" action="portal.php">
         <?= csrf_field() ?><input type="hidden" name="action" value="delete_data">
         <label>Type DELETE to confirm<input type="text" name="confirm" autocomplete="off" required></label>

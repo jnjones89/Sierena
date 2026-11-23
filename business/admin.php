@@ -454,6 +454,9 @@ $leads = db()->query('SELECT * FROM leads ORDER BY id DESC LIMIT 200')->fetchAll
   </div>
   <?php if (!empty($_SESSION['admin_flash'])): ?><div class="alert ok"><?= h($_SESSION['admin_flash']) ?></div><?php unset($_SESSION['admin_flash']); endif; ?>
 
+  <?php if (strlen((string) cfg_opt('data_key', '')) < 16): ?>
+    <div class="alert error">Set <code>data_key</code> (a long random string) in your config file. Clients can't connect their CRM until it's set, and never change it afterwards.</div>
+  <?php endif; ?>
   <?php $dueAll = due_across_customers(); ?>
   <section class="card">
     <h2>Due now (<?= count($dueAll) ?>)</h2>

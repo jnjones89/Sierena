@@ -38,64 +38,90 @@ const SCAN_SOCIAL = [
     'youtube.com' => 'YouTube', 'twitter.com' => 'X', 'x.com' => 'X', 'pinterest.com' => 'Pinterest', 'yelp.com' => 'Yelp',
 ];
 
-/** Only public web addresses (no internal or private networks). */
-function scan_url_allowed(string $url): bool
+/**
+ * Public IPv4 addresses for this URL's host, or null if it is not a public http(s) address.
+ * With scan_allow_private (local testing only) returns [] and nothing is checked.
+ */
+function scan_public_ips(string $url): ?array
 {
     $p = parse_url($url);
     if (!$p || !in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true) || empty($p['host'])) {
-        return false;
+        return null;
     }
     if (cfg_opt('scan_allow_private', false)) {
-        return true; // local testing only
+        return [];
     }
-    $ips = gethostbynamel($p['host']) ?: [];
+    $host = trim($p['host'], '[]');
+    if (filter_var($host, FILTER_VALIDATE_IP)) {
+        $ips = [$host];
+    } else {
+        $ips = gethostbynamel($host) ?: [];
+    }
     if (!$ips) {
-        return false;
+        return null;
     }
     foreach ($ips as $ip) {
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-            return false;
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return null;
         }
     }
-    return true;
+    return $ips;
 }
 
-/** GET one page. Returns [status, final url, html, milliseconds] or null. */
+function scan_url_allowed(string $url): bool
+{
+    return scan_public_ips($url) !== null;
+}
+
+/**
+ * GET one page. Redirects are followed by hand (up to 4), and every hop is checked and pinned to the
+ * public IPv4 address we checked, so a redirect or a DNS change can't reach an internal address.
+ * Returns [status, final url, html, milliseconds] or null.
+ */
 function scan_fetch(string $url): ?array
 {
-    if (!scan_url_allowed($url)) {
-        return null;
-    }
-    $ch = curl_init($url);
-    $body = '';
-    curl_setopt_array($ch, [
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS      => 4,
-        CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-        CURLOPT_CONNECTTIMEOUT => 6,
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; WorkflowShadowAudit-SiteCheck/1.0)',
-        CURLOPT_HTTPHEADER     => ['Accept: text/html,application/xhtml+xml'],
-        CURLOPT_WRITEFUNCTION  => function ($ch, $chunk) use (&$body) {
-            $body .= $chunk;
-            return strlen($body) > 2_000_000 ? 0 : strlen($chunk); // stop after 2 MB
-        },
-    ]);
     $t = microtime(true);
-    curl_exec($ch);
-    $ms = (int) round((microtime(true) - $t) * 1000);
-    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-    curl_close($ch);
-    if ($status === 0) {
-        return null;
+    for ($hop = 0; $hop <= 4; $hop++) {
+        $ips = scan_public_ips($url);
+        if ($ips === null) {
+            return null;
+        }
+        $p = parse_url($url);
+        $port = (int) ($p['port'] ?? (strtolower($p['scheme']) === 'https' ? 443 : 80));
+        $ch = curl_init($url);
+        $body = '';
+        $opts = [
+            CURLOPT_FOLLOWLOCATION  => false,
+            CURLOPT_PROTOCOLS       => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_CONNECTTIMEOUT  => 6,
+            CURLOPT_TIMEOUT         => 15,
+            CURLOPT_USERAGENT       => 'Mozilla/5.0 (compatible; WorkflowShadowAudit-SiteCheck/1.0)',
+            CURLOPT_HTTPHEADER      => ['Accept: text/html,application/xhtml+xml'],
+            CURLOPT_HEADER          => false,
+            CURLOPT_WRITEFUNCTION   => function ($ch, $chunk) use (&$body) {
+                $body .= $chunk;
+                return strlen($body) > 2_000_000 ? 0 : strlen($chunk); // stop after 2 MB
+            },
+        ];
+        if ($ips) {
+            $opts[CURLOPT_RESOLVE] = [$p['host'] . ':' . $port . ':' . $ips[0]];
+            $opts[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4;
+        }
+        curl_setopt_array($ch, $opts);
+        curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $next = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        curl_close($ch);
+        if ($status === 0) {
+            return null;
+        }
+        if ($status >= 300 && $status < 400 && $next !== '') {
+            $url = scan_abs($next, $url);
+            continue;
+        }
+        return [$status, $url, $body, (int) round((microtime(true) - $t) * 1000)];
     }
-    // A redirect could have gone somewhere private: check where we ended up.
-    if ($final !== $url && !scan_url_allowed($final)) {
-        return null;
-    }
-    return [$status, $final, $body, $ms];
+    return null; // too many redirects
 }
 
 function scan_abs(string $href, string $base): string

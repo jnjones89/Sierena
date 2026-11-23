@@ -43,7 +43,7 @@ You need the server on Hostinger (about 1 hour today). Everything else can follo
 1. On their customer page, change **Audit type** to **Client audit** and set the right seats.
    **Extend +30 days** if needed. Their public findings stay as the "before".
 2. In the same form, change **Email** to theirs and tick **Email them the key**, then **Save**. They sign in to the
-   portal with that email and the key.
+   portal with that email: the portal emails them a one-time sign-in link.
 3. Install the extension on each team computer. Until the Chrome Web Store approves it, install it directly
    (about 2 minutes per computer):
    - Unzip `dist/workflow-shadow-audit-<version>.zip` into a folder on that computer.

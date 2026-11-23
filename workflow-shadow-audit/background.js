@@ -172,7 +172,7 @@ function toDomain(rawUrl) {
 }
 
 function tabDomain(tab) {
-  if (!tab) return null;
+  if (!tab || tab.incognito) return null; // never record private windows
   return toDomain(tab.url || tab.pendingUrl || '');
 }
 
@@ -439,7 +439,7 @@ chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
 });
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  if (!changeInfo.url || !tab || !tab.active) return;
+  if (!changeInfo.url || !tab || !tab.active || tab.incognito) return;
   enqueue(async () => {
     const state = await loadState();
     const rt = state.runtime;
