@@ -105,6 +105,17 @@ Then switch every `sk_test_` / `whsec_` / `price_` value to live mode.
 - On `admin.php`, each customer has **Handoff tests**. Results show to the customer as "Tested by our team" and override
   guesses. The report's section 7 covers each station; section 8 is "Where things fall through the cracks".
 
+## Audits without payment: external, direct client, internal
+- `admin.php` → **New audit without payment** creates a key with no Stripe: **External audit** (a prospect, from public
+  information), **Client audit** (signed directly) or **Internal** (your own team). Code: `includes/external.php`.
+- Each customer page has **Public findings** (website, phone, DMs, after-hours, booking, Google reviews, compliance basics).
+  They show on the Client journey as "Public check" and go into the report. An external audit can write its report with no
+  browser audits; the prompt tells the AI it is an outside-in audit.
+- **Open their portal ↗** signs you in as the customer to fill in their side or show them on a call.
+- External and internal audits never send anything to GoHighLevel. Switch the type to **Client audit** when they sign
+  (and change the email, tick "Email them the key"); the public findings stay as the "before".
+- Step-by-step for a first client: `../TOMORROW.md`.
+
 ## Client CRM check (GoHighLevel, optional)
 - On the Client journey page, customers can **Connect GoHighLevel** with a read-only Private Integration token
   (scopes: contacts, conversations, messages, calendars, events, opportunities, all `.readonly`).

@@ -261,7 +261,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (!ai_reports_enabled()) {
             go('report', 'The instant AI report is not available right now. Our team will send your final plan.', 'error');
         }
-        if (!list_audits($lid)) {
+        if (!list_audits($lid) && !is_external_audit($lid)) {
             go('report', 'We need at least one audit from your team first.', 'error');
         }
         if (reports_left($license) <= 0) {
@@ -352,6 +352,7 @@ $journeyAll = journey_full($lid, $industry, aggregate_audits($audits));
 $chainStatus = $journeyAll['chain'];
 $stStatus   = $journeyAll['stations'];
 $crm        = $journeyAll['crm'];
+$external   = is_external_audit($lid);
 $coverage   = data_coverage($license, $audits, $devices);
 $finalIncluded = plan_includes_final_plan($license);
 $dis        = $active ? '' : ' disabled';
@@ -446,6 +447,7 @@ if ($page === 'home'):
       <span class="<?= $j['done'] ? 'done' : (!empty($j['now']) ? 'now' : '') ?>"><?= $j['done'] ? '✓ ' : '' ?><?= h($j['label']) ?></span>
     <?php endforeach; ?>
   </nav>
+  <?php if ($external): ?><div class="note"><b>Outside-in audit.</b> Our team checked your business the way a new customer sees it. See it on your <a href="<?= h(portal_url('journey')) ?>">Client journey</a> and your <a href="<?= h(portal_url('report')) ?>">Report</a>.</div><?php endif; ?>
   <p class="lead"><?= h(plan_name($license)) ?> · <?= $monitoring ? h(monitoring_tier($license)['price_label']) . ', renews monthly' : ($active ? 'open until ' . h(format_date($license['access_until'])) : 'subscription ended') ?></p>
   <?php
     $daysLeft = $license['access_until'] ? (int) ceil((strtotime((string) $license['access_until']) - time()) / 86400) : 0;
@@ -797,6 +799,10 @@ elseif ($page === 'report'):
     <?php if ($aiReport): ?>
       <span class="badge">Instant AI report · <?= h(format_date($aiReport['created_at'])) ?></span>
       <?= render_markdown($aiReport['content']) ?>
+    <?php elseif ($external && !$audits): ?>
+      <h2>Your outside-in audit</h2>
+      <p class="muted">This report is based on what a new customer sees from the outside: your website, phone, messages, booking and reviews,
+        checked by our team. Once you're on board, your team's private browser audit adds the inside view.</p>
     <?php elseif (!$audits): ?>
       <h2>Almost there</h2>
       <p class="muted"><?= $solo ? 'Your report is ready as soon as you send in your audit from the extension.' : 'Your report is ready as soon as your team sends in their audits.' ?>
@@ -819,7 +825,7 @@ elseif ($page === 'report'):
     <?php endif; ?>
 
     <div class="actions" style="margin-top:14px">
-      <?php if ($audits && $active && ai_reports_enabled()): ?>
+      <?php if (($audits || $external) && $active && ai_reports_enabled()): ?>
         <form class="inline" method="post" action="portal.php" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Writing your report… about 1–2 minutes';">
           <?= csrf_field() ?><input type="hidden" name="action" value="generate_report">
           <button class="btn primary" type="submit"<?= reports_left($license) <= 0 ? ' disabled' : '' ?>><?= $aiReport ? 'Update my instant AI report' : 'Get my instant AI report' ?></button>
@@ -902,7 +908,7 @@ elseif ($page === 'journey' || $page === 'stations'):
           <span title="Owner">O: <?= h(STATION_OWNER[$a['owner'] ?? ''] ?? '—') ?></span>
           <span title="Automation">A: <?= h(STATION_AUTOMATION[$a['automation'] ?? ''] ?? '—') ?></span>
         </span>
-        <?php $notes = count($r['flags']) + count($r['evidence']) + count($r['tests']) + count($r['crm']); if ($notes): ?><span class="st-note"><?= $notes ?> note<?= $notes === 1 ? '' : 's' ?><?= $r['crm'] ? ' · CRM' : '' ?></span><?php endif; ?>
+        <?php $notes = count($r['flags']) + count($r['evidence']) + count($r['tests']) + count($r['crm']); if ($notes): ?><span class="st-note"><?= $notes ?> note<?= $notes === 1 ? '' : 's' ?><?= $r['crm'] ? ' · ' . (count(array_filter($r['crm'], fn($n) => ($n['source'] ?? 'crm') === 'crm')) ? 'CRM' : 'public') : '' ?></span><?php endif; ?>
       </a>
     <?php endforeach; ?>
   </div>
@@ -992,7 +998,7 @@ elseif ($page === 'journey' || $page === 'stations'):
       <section class="card">
         <h2>What we noticed</h2>
         <?php $shownCrm = array_filter(array_map(fn($lr) => $lr['crm']['text'] ?? null, $r['links'])); ?>
-        <?php foreach ($r['crm'] as $cn): if (in_array($cn['text'], $shownCrm, true)) { continue; } ?><p class="evidence crm <?= h($cn['level']) ?>"><b>From your CRM:</b> <?= h($cn['text']) ?></p><?php endforeach; ?>
+        <?php foreach ($r['crm'] as $cn): if (in_array($cn['text'], $shownCrm, true)) { continue; } ?><p class="evidence crm <?= h($cn['level']) ?>"><b><?= h(note_source_label($cn)) ?>:</b> <?= h($cn['text']) ?></p><?php endforeach; ?>
         <?php foreach ($r['flags'] as $f): ?><p class="evidence"><?= h($f) ?></p><?php endforeach; ?>
         <?php foreach ($r['evidence'] as $e): ?><p class="evidence"><b>What the audit saw:</b> <?= h($e) ?></p><?php endforeach; ?>
         <?php $shownTests = array_filter(array_map(fn($lr) => $lr['test']['label'] ?? null, $r['links'])); ?>

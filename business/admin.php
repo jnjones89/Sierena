@@ -19,7 +19,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         session_regenerate_id(true);
         redirect(site_url('admin.php'));
     }
-    if (!empty($_SESSION['is_admin']) && in_array($_POST['action'] ?? '', ['save_final', 'free_seats', 'extend', 'set_stage', 'save_tests'], true)) {
+    if (!empty($_SESSION['is_admin']) && ($_POST['action'] ?? '') === 'create_manual') {
+        try {
+            $new = create_manual_license((string) ($_POST['email'] ?? ''), (string) ($_POST['company'] ?? ''),
+                (string) ($_POST['plan'] ?? ''), (int) ($_POST['days'] ?? 30), (string) ($_POST['type'] ?? 'external'));
+            if (!empty($_POST['send_key'])) {
+                notify_manual_license($new);
+            }
+            $_SESSION['admin_flash'] = 'Created ' . $new['license_key'] . ' for ' . ($new['company'] ?: $new['email']) . '.';
+            redirect(site_url('admin.php?view=' . (int) $new['id']));
+        } catch (Throwable $e) {
+            $_SESSION['admin_flash'] = 'Could not create it: ' . $e->getMessage();
+            redirect(site_url('admin.php') . '#new');
+        }
+    }
+    if (!empty($_SESSION['is_admin']) && in_array($_POST['action'] ?? '', ['save_final', 'free_seats', 'extend', 'set_stage', 'save_tests', 'save_public', 'set_type', 'open_portal'], true)) {
         $lid = (int) ($_POST['license_id'] ?? 0);
         $lic = find_license_by_id($lid);
         if ($lic) {
@@ -54,6 +68,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     ];
                 }
                 write_profile_data($lid, array_merge(profile_data($lid), ['tests' => $tests]));
+            } elseif ($act === 'save_public') {
+                save_public($lid, $_POST);
+            } elseif ($act === 'set_type') {
+                $type = (string) ($_POST['type'] ?? '');
+                if (isset(AUDIT_TYPES[$type])) {
+                    write_profile_data($lid, array_merge(profile_data($lid), ['audit_type' => $type]));
+                }
+                $newEmail = strtolower(trim((string) ($_POST['email'] ?? '')));
+                if ($newEmail !== '' && filter_var($newEmail, FILTER_VALIDATE_EMAIL) && $newEmail !== $lic['email']) {
+                    db()->prepare('UPDATE licenses SET email = ?, updated_at = ? WHERE id = ?')->execute([$newEmail, now_iso(), $lid]);
+                }
+                if (!empty($_POST['send_key'])) {
+                    notify_manual_license(find_license_by_id($lid));
+                    $_SESSION['admin_flash'] = 'Key emailed to ' . find_license_by_id($lid)['email'] . '.';
+                }
+            } elseif ($act === 'open_portal') {
+                // Sign this browser into the customer's portal, to fill in their side or show them on a call.
+                $_SESSION['license_id'] = $lid;
+                redirect(site_url('portal.php'));
             } elseif ($act === 'set_stage') {
                 $stage = (string) ($_POST['stage'] ?? '');
                 if (array_key_exists($stage, BUILD_STAGES)) {
@@ -128,6 +161,10 @@ if (isset($_GET['view'])) {
         render_footer();
         exit;
     }
+    if (!empty($_SESSION['admin_flash'])) {
+        echo '<div class="alert ok">' . h($_SESSION['admin_flash']) . '</div>';
+        unset($_SESSION['admin_flash']);
+    }
     $profile   = load_profile((int) $license['id']);
     $audits    = list_audits((int) $license['id']);
     $aggregate = aggregate_audits($audits);
@@ -149,7 +186,20 @@ if (isset($_GET['view'])) {
       <div class="stat"><b><?= h(plan_name($license)) ?></b><span>Plan</span></div>
       <div class="stat"><b><?= count($devices) ?> / <?= (int) $license['seats'] ?></b><span>Seats used</span></div>
       <div class="stat"><b><?= license_monitoring($license) ? h(monitoring_tier($license)['price_label']) : h(format_date($license['access_until'])) ?></b><span><?= license_monitoring($license) ? 'Monthly' : 'Access until' ?></span></div>
-      <div class="stat"><b><?= license_monitoring($license) ? 'On' : h($license['monitor_status'] === 'none' ? 'Off' : $license['monitor_status']) ?></b><span>Subscriptiong</span></div>
+      <div class="stat"><b><?= license_monitoring($license) ? 'On' : h($license['monitor_status'] === 'none' ? 'Off' : $license['monitor_status']) ?></b><span>Subscription</span></div>
+    </div>
+    <?php $aType = audit_type($lid); ?>
+    <div class="actions" style="margin-bottom:10px">
+      <form class="inline actions" method="post" action="admin.php">
+        <?= $hidden ?><input type="hidden" name="action" value="set_type">
+        <label style="margin:0">Audit type
+          <select name="type"><?php foreach (AUDIT_TYPES as $k => $lbl): ?><option value="<?= h($k) ?>"<?= $k === $aType ? ' selected' : '' ?>><?= h($lbl) ?></option><?php endforeach; ?></select>
+        </label>
+        <label style="margin:0">Email <span class="hint">Their sign-in email</span><input type="email" name="email" value="<?= h($license['email']) ?>" maxlength="255"></label>
+        <label class="agree" style="margin:0"><input type="checkbox" name="send_key" value="1"><span>Email them the key</span></label>
+        <button class="btn" type="submit">Save</button>
+      </form>
+      <form class="inline" method="post" action="admin.php" target="_blank"><?= $hidden ?><input type="hidden" name="action" value="open_portal"><button class="btn" type="submit">Open their portal ↗</button></form>
     </div>
     <?php $stage = (string) (profile_data($lid)['stage'] ?? ''); ?>
     <form class="actions" method="post" action="admin.php" style="margin-bottom:10px">
@@ -221,6 +271,28 @@ if (isset($_GET['view'])) {
         <?php $i = 0; foreach ($cStatus['rows'] as $r): ?><?php if ($i++ > 0): ?><span class="arrow">→</span><?php endif; ?><span class="link <?= h($r['status']) ?>"><?= h($r['label']) ?></span><?php endforeach; ?>
       </div>
       <?php foreach ($cStatus['rows'] as $r): if ($r['evidence']): ?><p class="evidence"><b><?= h($r['label']) ?>:</b> <?= h($r['evidence']['text']) ?></p><?php endif; endforeach; ?>
+    </section>
+
+    <section class="card" id="public">
+      <h2>Public findings <span class="badge"><?= $aType === 'external' ? 'External audit' : 'Outside view' ?></span></h2>
+      <p class="muted small">What a new customer sees from the outside. Check each one, pick a result and add a short note
+        (numbers help: "voicemail, called back after 26 hours"). Results show on their Client journey as "Public check" and go into the report.</p>
+      <?php $pub = load_public($lid); ?>
+      <form method="post" action="admin.php">
+        <?= $hidden ?><input type="hidden" name="action" value="save_public">
+        <?php foreach (PUBLIC_CHECKS as $pid => [$pStation, $pLabel, $pHow]): $pr = $pub[$pid] ?? []; ?>
+          <div class="link-row">
+            <p class="q"><?= h($pLabel) ?> <span class="muted small" style="font-weight:400"><?= h(stations()[$pStation]['title'] ?? '') ?> · <?= h($pHow) ?></span></p>
+            <div class="actions">
+              <select name="pub_result_<?= h($pid) ?>" style="width:auto"><?php foreach (PUBLIC_RESULTS as $rk => $rl): ?><option value="<?= h($rk) ?>"<?= ($pr['result'] ?? '') === $rk ? ' selected' : '' ?>><?= h($rl) ?></option><?php endforeach; ?></select>
+              <input type="text" name="pub_note_<?= h($pid) ?>" maxlength="300" value="<?= h((string) ($pr['note'] ?? '')) ?>" placeholder="What you found" style="flex:1;min-width:200px">
+            </div>
+          </div>
+        <?php endforeach; ?>
+        <label style="margin-top:12px">Other notes <span class="hint">Anything else you saw: ads, offers, competitors, gaps</span>
+          <textarea name="pub_summary" rows="3" maxlength="2000"><?= h((string) ($pub['_summary'] ?? '')) ?></textarea></label>
+        <button class="btn primary" type="submit">Save public findings</button>
+      </form>
     </section>
 
     <section class="card">
@@ -339,8 +411,24 @@ $leads = db()->query('SELECT * FROM leads ORDER BY id DESC LIMIT 200')->fetchAll
       </table></div>
     <?php endif; ?></section>
 
+  <section class="card" id="new">
+    <h2>New audit without payment</h2>
+    <p class="muted small">For a prospect (external audit from public information), a client you signed directly, or your own team.
+      No Stripe. You get a key; open their portal from the customer page to fill in their side.</p>
+    <form method="post" action="admin.php" class="grid" style="align-items:end">
+      <?= csrf_field() ?><input type="hidden" name="action" value="create_manual">
+      <label style="margin:0">Company<input type="text" name="company" required maxlength="200"></label>
+      <label style="margin:0">Email <span class="hint">Theirs, or yours for a prospect</span><input type="email" name="email" required maxlength="255"></label>
+      <label style="margin:0">Type<select name="type"><?php foreach (AUDIT_TYPES as $k => $lbl): ?><option value="<?= h($k) ?>"><?= h($lbl) ?></option><?php endforeach; ?></select></label>
+      <label style="margin:0">Plan (seats)<select name="plan"><?php foreach ((array) cfg('plans') as $k => $pl): ?><option value="<?= h($k) ?>"<?= $k === 'team' ? ' selected' : '' ?>><?= h($pl['name']) ?> · <?= (int) $pl['people'] ?></option><?php endforeach; ?></select></label>
+      <label style="margin:0">Days of access<input type="number" name="days" value="30" min="1" max="365"></label>
+      <label class="agree" style="margin:0"><input type="checkbox" name="send_key" value="1"><span>Email the key and portal link to this address</span></label>
+      <button class="btn primary" type="submit">Create</button>
+    </form>
+  </section>
+
   <section class="card">
-    <h2>Paid customers (<?= count($customers) ?>)</h2>
+    <h2>Customers (<?= count($customers) ?>)</h2>
     <?php if (!$customers): ?>
       <p class="muted">No customers yet.</p>
     <?php else: ?>
@@ -349,7 +437,7 @@ $leads = db()->query('SELECT * FROM leads ORDER BY id DESC LIMIT 200')->fetchAll
         <?php foreach ($customers as $c): ?>
           <tr>
             <td><?= h($c['company']) ?><br><span class="muted small"><?= h($c['email']) ?></span></td>
-            <td><?= h(plan_name($c)) ?><?= license_monitoring($c) ? '<br><span class="badge">Tracking</span>' : '' ?></td>
+            <td><?= h(plan_name($c)) ?><?= license_monitoring($c) ? '<br><span class="badge">Monthly</span>' : '' ?><?php $ct = audit_type((int) $c['id']); if ($ct !== 'client' || str_starts_with((string) $c['stripe_session_id'], 'manual_')): ?><br><span class="badge"><?= h(['external' => 'External', 'client' => 'Direct client', 'internal' => 'Internal'][$ct]) ?></span><?php endif; ?></td>
             <td><?= license_is_active($c) ? '<span class="badge green">Active</span>' : '<span class="badge red">Ended</span>' ?></td>
             <td><?= (int) $c['audit_count'] ?></td>
             <td><?= $c['final_count'] ? '<span class="badge green">Plan sent</span>' : ($c['ai_count'] ? '<span class="badge">Needs follow-up</span>' : ((!ai_reports_enabled() && $c['audit_count'] > 0 && plan_includes_final_plan($c)) ? '<span class="badge red">Needs final plan</span>' : '<span class="muted">—</span>')) ?></td>

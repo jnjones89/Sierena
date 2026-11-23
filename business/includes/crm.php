@@ -620,6 +620,12 @@ function journey_full(int $licenseId, string $industry, array $aggregate): array
 {
     $crm   = crm_load($licenseId);
     $found = !empty($crm['stats']) ? crm_findings($crm['stats']) : ['stations' => [], 'links' => []];
+    // Outside evidence from our public checks (external audits) joins the CRM notes on each station.
+    foreach (public_findings(load_public($licenseId)) as $sid => $notes) {
+        foreach ($notes as $n) {
+            $found['stations'][$sid][] = $n;
+        }
+    }
     $tests = load_tests($licenseId);
     $chain = chain_status($industry ?: 'other', load_chain($licenseId), chain_evidence($aggregate), $tests, $found['links']);
     $stations = stations_status(load_stations($licenseId), station_evidence($aggregate), $tests, $chain['rows'], $found['stations']);

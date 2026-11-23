@@ -11,6 +11,7 @@ require_once __DIR__ . '/tools.php';
 require_once __DIR__ . '/chains.php';
 require_once __DIR__ . '/stations.php';
 require_once __DIR__ . '/crm.php';
+require_once __DIR__ . '/external.php';
 
 /* ------------------------------------------------------------------ */
 /* Configuration                                                       */
@@ -1151,6 +1152,8 @@ function build_business_prompt(array $license, array $profile, array $aggregate,
     $chainText = chain_prompt_text($journey['chain']);
     $stationText = stations_prompt_text($journey['stations']);
     $crmText   = crm_prompt_text($journey['crm']);
+    $external  = is_external_audit($lidForJourney);
+    $publicText = public_prompt_text(load_public($lidForJourney));
     $toolLines = [];
     foreach (tools_summary($tools, $aggregate)['rows'] as $t) {
         $toolLines[] = '- ' . $t['name'] . ': ' . money((float) $t['cost']) . '/month'
@@ -1162,6 +1165,9 @@ function build_business_prompt(array $license, array $profile, array $aggregate,
     $toolText = $toolLines ? implode("\n", $toolLines) : '- (The owner has not listed their software yet. Use the telemetry and estimates.)';
     $coverage = round(((float) ($aggregate['totalActiveMinutes'] ?? 0)) / 60, 1) . ' hours of work across '
         . (int) ($aggregate['auditCount'] ?? 0) . ' audit(s).';
+    if ($external && empty($aggregate['auditCount'])) {
+        $coverage = 'External audit: public information and our team\'s tests only. No browser audits yet.';
+    }
     $labels = profile_fields();
     $profileLines = [];
     foreach ($profile as $key => $val) {
@@ -1183,6 +1189,19 @@ function build_business_prompt(array $license, array $profile, array $aggregate,
 
     $telemetry = json_encode($aggregate, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
+    $externalNote = $external ? <<<EXT
+
+## THIS IS AN EXTERNAL AUDIT
+It was done before {$company} became a client, from public information and our team's mystery-shop tests only
+(PUBLIC FINDINGS and "Our test" lines). There is NO team telemetry and the owner has not answered the questions.
+- Start with one line: "This is an outside-in audit based on what a new customer sees."
+- Base every finding on PUBLIC FINDINGS, our tests and the business profile. Never invent internal numbers.
+- Skip sections that need internal data (bottlenecks from telemetry, software costs, back office) or replace them
+  with one line on what the internal audit will measure once they are on board.
+- Focus on sections 1, 7 and 8 (lead capture, speed to lead, follow-up, booking, reviews), and what it likely costs
+  in lost leads, using clearly labelled estimates.
+EXT : '';
+
     return <<<PROMPT
 You are an AI operations consultant writing a report for the owner of {$company}, a business in this industry:
 {$industry}. The owner is busy and not technical: use plain words, short sentences and numbers first.
@@ -1198,6 +1217,7 @@ Keep the whole report under about 1,500 words.
 
 ## Data behind this report
 {$coverage}
+{$externalNote}
 
 ## Rules
 - Start the report with one line saying what it is based on (hours of work and number of audits). If it is under
@@ -1264,6 +1284,9 @@ Week 1 to Week 4, one or two actions each.
 
 ## FROM THEIR CRM (GoHighLevel, last 90 days; real numbers, trust these over guesses)
 {$crmText}
+
+## PUBLIC FINDINGS (what our team checked from the outside: website, phone, DMs, booking, reviews)
+{$publicText}
 
 ## TEAM TELEMETRY (JSON)
 ```json
@@ -1761,8 +1784,11 @@ function ghl_license_fields(array $license): array
 function ghl_license_contact(array $license): array
 {
     $profile = load_profile((int) $license['id']);
+    // External (prospect) and internal audits never go to GHL, so no automated emails reach a prospect
+    // before you've talked to them. An empty email makes ghl_event() skip it.
+    $quiet = in_array(audit_type((int) $license['id']), ['external', 'internal'], true);
     return [
-        'email'       => $license['email'],
+        'email'       => $quiet ? '' : $license['email'],
         'companyName' => $profile['company'] ?: $license['company'],
         'website'     => $profile['website'] ?: null,
     ];

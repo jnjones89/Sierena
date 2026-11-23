@@ -360,7 +360,7 @@ function stations_prompt_text(array $status): string
         if ($facts) { $line .= "\nFacts: " . implode(' | ', $facts); }
         if ($r['flags']) { $line .= "\nFlags: " . implode(' ', $r['flags']); }
         if ($r['evidence']) { $line .= "\nAudit evidence: " . implode(' ', $r['evidence']); }
-        if ($r['crm']) { $line .= "\nTheir CRM: " . implode(' ', array_column($r['crm'], 'text')); }
+        foreach ($r['crm'] as $n) { $line .= "\n" . (($n['source'] ?? 'crm') === 'public' ? 'Public check' : 'Their CRM') . ': ' . $n['text']; }
         foreach ($r['tests'] as $t) {
             $line .= "\nOur test (" . $t['label'] . '): ' . (TEST_RESULTS[$t['result']] ?? '') . ($t['detail'] !== '' ? ' — ' . $t['detail'] : '');
         }
