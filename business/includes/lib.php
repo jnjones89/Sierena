@@ -12,6 +12,8 @@ require_once __DIR__ . '/chains.php';
 require_once __DIR__ . '/stations.php';
 require_once __DIR__ . '/crm.php';
 require_once __DIR__ . '/external.php';
+require_once __DIR__ . '/scan.php';
+require_once __DIR__ . '/schedule.php';
 
 /* ------------------------------------------------------------------ */
 /* Configuration                                                       */

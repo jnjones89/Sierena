@@ -20,7 +20,9 @@ You need the server on Hostinger (about 1 hour today). Everything else can follo
 ## Tonight or tomorrow before the meeting: the external audit (about 45 minutes)
 1. **admin.php → New audit without payment**: company name, **your own email**, type **External audit**, plan by their team size.
    Leave "Email the key" unticked. Nothing goes to the prospect and nothing goes to GoHighLevel.
-2. On their customer page, under **Public findings**, check each item and add a short note with numbers:
+2. On their customer page, run the **Website scan** (type their website, about a minute). It fills in the website,
+   booking, social, compliance and email-setup findings. **What's due** on the same page shows the rest.
+   Under **Public findings**, add what the scan can't see, with numbers:
    - Website form and phone number; the site on a phone
    - Social media: last post, comments answered
    - **Test call** (answered? callback time?), **test DM**, **after-hours form**
@@ -37,6 +39,7 @@ You need the server on Hostinger (about 1 hour today). Everything else can follo
 6. In the meeting, show their **Client journey** (red and amber stations with "Public check" notes) and the **Report**.
 
 ## When they sign: the internal audit
+0. Give the owner the **employee notice** (their portal → Your team → Step 1, printable) to hand out before anyone installs.
 1. On their customer page, change **Audit type** to **Client audit** and set the right seats.
    **Extend +30 days** if needed. Their public findings stay as the "before".
 2. In the same form, change **Email** to theirs and tick **Email them the key**, then **Save**. They sign in to the

@@ -114,7 +114,12 @@ Then switch every `sk_test_` / `whsec_` / `price_` value to live mode.
 - **Open their portal ↗** signs you in as the customer to fill in their side or show them on a call.
 - External and internal audits never send anything to GoHighLevel. Switch the type to **Client audit** when they sign
   (and change the email, tick "Email them the key"); the public findings stay as the "before".
-- Step-by-step for a first client: `../TOMORROW.md`.
+- **Website scan** (`includes/scan.php`): reads the public site (home page plus contact, booking and privacy pages) and
+  pre-fills Public findings: form, phone, booking, chat, phone layout and speed (Google PageSpeed, optional
+  `pagespeed_api_key`), https, privacy policy, social links, SPF / DMARC. Blocks private addresses. Hand-entered findings win.
+- **What's due** (`includes/schedule.php`): per customer and across all customers on the admin home page.
+- **Employee notice** (`notice.php`): printable notice for the client's team, linked from the portal's Your team page.
+- Overview of every check: `../WHAT-IT-AUDITS.md`. Step-by-step for a first client: `../TOMORROW.md`.
 
 ## Client CRM check (GoHighLevel, optional)
 - On the Client journey page, customers can **Connect GoHighLevel** with a read-only Private Integration token

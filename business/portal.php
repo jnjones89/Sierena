@@ -721,7 +721,14 @@ elseif ($page === 'team'):
   <p class="lead">Everyone who uses your team key is part of <?= h($company) ?>'s audit. All their results come here.</p>
 
   <section class="card">
-    <h2>Invite your team</h2>
+    <h2>Step 1: tell your team in writing</h2>
+    <p class="muted">Before anyone installs the extension, give each person the notice: what it records, what it never records, and who sees it.
+      Some states require written notice of electronic monitoring.</p>
+    <a class="btn" href="notice.php" target="_blank" rel="noopener">Open the employee notice (print or PDF)</a>
+  </section>
+
+  <section class="card">
+    <h2>Step 2: invite your team</h2>
     <p class="muted">Send this message to each person you want included. The link shows them the 3 steps.</p>
     <textarea id="inviteMsg" readonly rows="7" style="min-height:190px"><?= h($invite) ?></textarea>
     <div class="actions" style="margin-top:10px">

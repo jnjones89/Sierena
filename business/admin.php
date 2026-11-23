@@ -33,7 +33,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             redirect(site_url('admin.php') . '#new');
         }
     }
-    if (!empty($_SESSION['is_admin']) && in_array($_POST['action'] ?? '', ['save_final', 'free_seats', 'extend', 'set_stage', 'save_tests', 'save_public', 'set_type', 'open_portal'], true)) {
+    if (!empty($_SESSION['is_admin']) && in_array($_POST['action'] ?? '', ['save_final', 'free_seats', 'extend', 'set_stage', 'save_tests', 'save_public', 'set_type', 'open_portal', 'run_scan'], true)) {
         $lid = (int) ($_POST['license_id'] ?? 0);
         $lic = find_license_by_id($lid);
         if ($lic) {
@@ -68,6 +68,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     ];
                 }
                 write_profile_data($lid, array_merge(profile_data($lid), ['tests' => $tests]));
+            } elseif ($act === 'run_scan') {
+                $site = trim((string) ($_POST['site'] ?? ''));
+                if ($site === '') {
+                    $_SESSION['admin_flash'] = 'Enter their website first.';
+                } else {
+                    session_write_close();
+                    $scan = website_scan($site);
+                    start_session();
+                    if (empty($scan['ok'])) {
+                        $_SESSION['admin_flash'] = 'Website scan: ' . implode(' ', $scan['errors']);
+                    } else {
+                        $n = apply_scan($lid, $scan);
+                        $pd = profile_data($lid);
+                        if (empty($pd['website'])) {
+                            write_profile_data($lid, array_merge($pd, ['website' => $scan['final_url']]));
+                        }
+                        $_SESSION['admin_flash'] = 'Website scan done: ' . count($scan['pages']) . ' page(s) checked, ' . $n . ' public finding(s) filled in.';
+                    }
+                }
+                redirect(site_url('admin.php?view=' . $lid) . '#scan');
             } elseif ($act === 'save_public') {
                 save_public($lid, $_POST);
             } elseif ($act === 'set_type') {
@@ -273,6 +293,44 @@ if (isset($_GET['view'])) {
       <?php foreach ($cStatus['rows'] as $r): if ($r['evidence']): ?><p class="evidence"><b><?= h($r['label']) ?>:</b> <?= h($r['evidence']['text']) ?></p><?php endif; endforeach; ?>
     </section>
 
+    <?php $sched = audit_schedule($license); ?>
+    <section class="card" id="schedule">
+      <h2>What's due</h2>
+      <p class="muted small">Nothing runs by itself. This is when each check should run for this <?= h(['external' => 'prospect', 'client' => 'client', 'internal' => 'internal audit'][$aType]) ?>.</p>
+      <div class="table-wrap"><table><tr><th></th><th>Step</th><th>When</th><th>How</th></tr>
+        <?php foreach ($sched as $st): ?>
+          <tr><td><?= $st['done'] ? '<span class="badge green">Done</span>' : ($st['due'] ? '<span class="badge red">Due</span>' : '<span class="muted">Later</span>') ?></td>
+            <td><?= h($st['task']) ?><?= $st['repeat'] ? ' <span class="muted small">(monthly)</span>' : '' ?></td>
+            <td><?= h(date('M j', $st['when'])) ?></td><td class="muted small"><?= h($st['how']) ?></td></tr>
+        <?php endforeach; ?>
+      </table></div>
+    </section>
+
+    <?php $lastScan = last_scan($lid); $scanSite = (string) ($cProfile['website'] ?? '') ?: (string) ($lastScan['url'] ?? ''); ?>
+    <section class="card" id="scan">
+      <h2>Website scan</h2>
+      <p class="muted small">Reads their public website like a visitor: contact form, phone, online booking, chat, phone-friendly pages,
+        https, privacy policy, social links, page speed on a phone, and email setup (SPF / DMARC). Takes up to a minute.
+        It fills in Public findings below; anything you typed in by hand is kept.</p>
+      <form method="post" action="admin.php" class="actions" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Scanning… up to a minute';">
+        <?= $hidden ?><input type="hidden" name="action" value="run_scan">
+        <input type="text" name="site" value="<?= h($scanSite) ?>" placeholder="theirwebsite.com" style="flex:1;min-width:220px" maxlength="300">
+        <button class="btn primary" type="submit">Run website scan</button>
+      </form>
+      <?php if ($lastScan): ?>
+        <p class="muted small" style="margin-top:10px">Last scan <?= h(format_date($lastScan['scanned_at'])) ?> · <?= h((string) ($lastScan['final_url'] ?? $lastScan['url'])) ?> · <?= count((array) $lastScan['pages']) ?> page(s)</p>
+        <?php if (!empty($lastScan['ok'])): $e = $lastScan['email_dns'] ?? []; ?>
+          <div class="table-wrap"><table>
+            <tr><td>Contact forms</td><td><?= (int) $lastScan['forms'] ?></td><td>Phone</td><td><?= $lastScan['phone_shown'] ? ($lastScan['click_to_call'] ? 'Shown, tap to call' : 'Shown, not tap-to-call') : 'Not found' ?></td></tr>
+            <tr><td>Online booking</td><td><?= h($lastScan['booking'] ? implode(', ', $lastScan['booking']) : 'None found') ?></td><td>Chat</td><td><?= h($lastScan['chat'] ? implode(', ', $lastScan['chat']) : 'None found') ?></td></tr>
+            <tr><td>Phone layout</td><td><?= $lastScan['viewport'] ? 'Yes' : 'No' ?></td><td>Phone speed</td><td><?= $lastScan['speed_score'] !== null ? (int) $lastScan['speed_score'] . '/100' : 'Not checked' ?></td></tr>
+            <tr><td>Secure (https)</td><td><?= $lastScan['https'] ? 'Yes' : 'No' ?></td><td>Privacy policy</td><td><?= $lastScan['privacy'] ? 'Found' : 'Not found' ?></td></tr>
+            <tr><td>Social links</td><td><?= h($lastScan['socials'] ? implode(', ', $lastScan['socials']) : 'None') ?></td><td>Email setup</td><td><?= ($e['mx'] ?? null) === null ? 'Not checked' : h(($e['spf'] ? 'SPF ✓' : 'No SPF') . ' · ' . ($e['dmarc'] ? 'DMARC ' . $e['dmarc'] : 'No DMARC')) ?></td></tr>
+          </table></div>
+        <?php else: ?><p class="evidence"><?= h(implode(' ', $lastScan['errors'])) ?></p><?php endif; ?>
+      <?php endif; ?>
+    </section>
+
     <section class="card" id="public">
       <h2>Public findings <span class="badge"><?= $aType === 'external' ? 'External audit' : 'Outside view' ?></span></h2>
       <p class="muted small">What a new customer sees from the outside. Check each one, pick a result and add a short note
@@ -285,6 +343,7 @@ if (isset($_GET['view'])) {
             <p class="q"><?= h($pLabel) ?> <span class="muted small" style="font-weight:400"><?= h(stations()[$pStation]['title'] ?? '') ?> · <?= h($pHow) ?></span></p>
             <div class="actions">
               <select name="pub_result_<?= h($pid) ?>" style="width:auto"><?php foreach (PUBLIC_RESULTS as $rk => $rl): ?><option value="<?= h($rk) ?>"<?= ($pr['result'] ?? '') === $rk ? ' selected' : '' ?>><?= h($rl) ?></option><?php endforeach; ?></select>
+              <?php if (!empty($pr['from_scan'])): ?><input type="hidden" name="_keep_scan_<?= h($pid) ?>" value="1"><?php endif; ?>
               <input type="text" name="pub_note_<?= h($pid) ?>" maxlength="300" value="<?= h((string) ($pr['note'] ?? '')) ?>" placeholder="What you found" style="flex:1;min-width:200px">
             </div>
           </div>
@@ -368,6 +427,19 @@ $leads = db()->query('SELECT * FROM leads ORDER BY id DESC LIMIT 200')->fetchAll
     <h1 style="margin:0">Admin</h1><?= $logout ?>
   </div>
   <?php if (!empty($_SESSION['admin_flash'])): ?><div class="alert ok"><?= h($_SESSION['admin_flash']) ?></div><?php unset($_SESSION['admin_flash']); endif; ?>
+
+  <?php $dueAll = due_across_customers(); ?>
+  <section class="card">
+    <h2>Due now (<?= count($dueAll) ?>)</h2>
+    <?php if (!$dueAll): ?><p class="muted">Nothing due. Nice.</p><?php else: ?>
+      <div class="table-wrap"><table><tr><th>Customer</th><th>Step</th><th>Since</th><th></th></tr>
+        <?php foreach ($dueAll as $d): ?>
+          <tr><td><?= h($d['license']['company'] ?: $d['license']['email']) ?></td><td><?= h($d['task']) ?></td><td><?= h(date('M j', $d['when'])) ?></td>
+            <td><a class="btn" style="padding:4px 10px" href="admin.php?view=<?= (int) $d['license']['id'] ?>#schedule">Open</a></td></tr>
+        <?php endforeach; ?>
+      </table></div>
+    <?php endif; ?>
+  </section>
 
   <?php $sb = scoreboard(); ?>
   <section class="card">

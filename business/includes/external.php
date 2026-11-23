@@ -27,6 +27,8 @@ const PUBLIC_CHECKS = [
         'Send a question by Facebook or Instagram DM or website chat. How long until a reply?'],
     'pub_after_hours'  => ['speed', 'After-hours lead',
         'Submit the form or call after hours. Is there an instant text or email reply?'],
+    'pub_email_dns'    => ['followup', 'Email setup (SPF / DMARC)',
+        'Are SPF and DMARC set on their domain, so follow-up emails land in the inbox, not spam? (The website scan checks this.)'],
     'pub_booking'      => ['conversion', 'Online booking',
         'Can a new customer book a call or appointment online, without back-and-forth emails?'],
     'pub_gbp'          => ['retention', 'Google Business Profile',
@@ -101,12 +103,16 @@ function save_public(int $licenseId, array $post): void
         if (!array_key_exists($result, PUBLIC_RESULTS)) {
             continue;
         }
+        $note = trim(mb_substr((string) ($post['pub_note_' . $id] ?? ''), 0, 300));
+        $same = ($out[$id]['result'] ?? '') === $result && ($out[$id]['note'] ?? '') === $note;
         $out[$id] = [
             'result' => $result,
-            'note'   => trim(mb_substr((string) ($post['pub_note_' . $id] ?? ''), 0, 300)),
-            'date'   => ($out[$id]['result'] ?? '') === $result && ($out[$id]['note'] ?? '') === trim((string) ($post['pub_note_' . $id] ?? ''))
-                ? ($out[$id]['date'] ?? now_iso()) : now_iso(),
+            'note'   => $note,
+            'date'   => $same ? ($out[$id]['date'] ?? now_iso()) : now_iso(),
         ];
+        if ($same && !empty($post['_keep_scan_' . $id])) {
+            $out[$id]['from_scan'] = true; // unchanged scan result: the next scan may refresh it
+        }
     }
     $out['_summary'] = trim(mb_substr((string) ($post['pub_summary'] ?? ''), 0, 2000));
     write_profile_data($licenseId, array_merge(profile_data($licenseId), ['public' => $out]));
