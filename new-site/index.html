@@ -681,6 +681,8 @@ small{display:block;color:#8a8a95;font-size:10.5px}
  .mmenu a+a:not(.btn){border-top:1px solid #f0eff7}
  .mmenu .btn{margin-top:8px;justify-content:center;text-align:center;display:flex}
 }
+
+.fv{aspect-ratio:auto!important;height:0;padding-top:56.25%}.fv video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
 </style>
 <script src="https://link.msgsndr.com/js/form_embed.js" defer></script>
 <script src="https://widgets.leadconnectorhq.com/loader.js" data-resources-url="https://widgets.leadconnectorhq.com/chat-widget/loader.js" data-widget-id="6ac1820082099df3eebfeae6"></script>
@@ -805,7 +807,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 
 <section class="founder2">
   <p class="kick c">A message from our founder</p>
-  <div class="fv"><video id="fvid" controls playsinline preload="metadata" poster="/video/founder-cover.jpg" src="/video/founder-message.mp4"></video></div>
+  <div class="fv"><video id="fvid" controls playsinline webkit-playsinline preload="metadata" poster="/video/founder-cover.jpg"><source src="/video/founder-message.mp4#t=0.1" type="video/mp4"></video></div>
   <a class="alt2" href="#how">See how SirenaFlow works →</a>
 </section>
 
