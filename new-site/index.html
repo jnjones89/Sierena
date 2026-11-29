@@ -665,6 +665,22 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 
 .mega a>div>span{display:none}.mega a{align-items:center;padding:7px 8px}.mega a .i svg{width:17px;height:17px}.mega small{min-height:2.6em}
 .mega{position:fixed!important;top:74px!important;left:50%!important;transform:translateX(-50%)!important;width:min(940px,94vw)!important}
+
+.burger{display:none;margin-left:auto;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0}
+.burger span{display:block;width:20px;height:2px;border-radius:2px;background:var(--navy);transition:transform .25s,opacity .2s}
+.burger.on span:nth-child(1){transform:translateY(7px) rotate(45deg)}.burger.on span:nth-child(2){opacity:0}.burger.on span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mmenu{display:none}
+@media(max-width:960px){
+ .nav{position:relative}
+ .burger{display:flex}
+ .nav>.btn.solid{display:none}
+ .mmenu{position:absolute;left:12px;right:12px;top:calc(100% - 4px);z-index:150;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 60px -20px rgba(27,31,75,.35);padding:10px;flex-direction:column}
+ .mmenu.open{display:flex}
+ .mmenu a{padding:14px 14px;font-size:17px;color:var(--navy);border-radius:10px;text-decoration:none}
+ .mmenu a:not(.btn):active,.mmenu a:not(.btn):hover{background:#f6f5fc}
+ .mmenu a+a:not(.btn){border-top:1px solid #f0eff7}
+ .mmenu .btn{margin-top:8px;justify-content:center;text-align:center;display:flex}
+}
 </style>
 <script src="https://link.msgsndr.com/js/form_embed.js" defer></script>
 <script src="https://widgets.leadconnectorhq.com/loader.js" data-resources-url="https://widgets.leadconnectorhq.com/chat-widget/loader.js" data-widget-id="6ac1820082099df3eebfeae6"></script>
@@ -674,6 +690,8 @@ small{display:block;color:#8a8a95;font-size:10.5px}
   <a class="logo" href="#top">Sirena<i>Flow</i></a>
   <nav class="links"><div class="pm" id="prodm"><button type="button" id="prodb" aria-expanded="false">Products ▾</button><div class="mega" id="mega"></div></div><a href="#demo">Watch demo</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#audit" data-audit>Free growth audit</a><a href="#about">About</a></nav>
   <a class="btn solid" href="#audit" data-audit>Book a free growth audit</a>
+  <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mmenu"><span></span><span></span><span></span></button>
+  <nav class="mmenu" id="mmenu" aria-label="Mobile menu"><a href="#everything">Products</a><a href="#demo">Watch demo</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#about">About</a><a href="#faq">FAQ</a><a class="btn solid" href="#audit" data-audit>Book a free growth audit</a></nav>
 </header>
 
 <section class="hero">
@@ -958,6 +976,13 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-audit]');i
 amod.addEventListener('click',e=>{if(e.target===amod||e.target.closest('.pmx'))closeA();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&amod.classList.contains('open'))closeA();});
 
+
+(function(){const b=document.getElementById('burger'),m=document.getElementById('mmenu');if(!b||!m)return;
+const set=o=>{m.classList.toggle('open',o);b.classList.toggle('on',o);b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Close menu':'Open menu');};
+b.addEventListener('click',e=>{e.stopPropagation();set(!m.classList.contains('open'));});
+m.addEventListener('click',e=>{if(e.target.closest('a'))set(false);});
+document.addEventListener('click',e=>{if(m.classList.contains('open')&&!m.contains(e.target))set(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});})();
 </script>
 </body>
 </html>
