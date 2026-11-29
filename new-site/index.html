@@ -683,6 +683,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 }
 
 .fv{aspect-ratio:auto!important;height:0;padding-top:56.25%}.fv video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.player .screen{aspect-ratio:auto!important;height:0;padding-top:56.25%}.player .screen video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}.player .screen .poster{background:url(/video/demo-poster.jpg) center/cover}.player .screen .poster:before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.78)}.player .screen .poster>*{position:relative}
 </style>
 <script src="https://link.msgsndr.com/js/form_embed.js" defer></script>
 <script src="https://widgets.leadconnectorhq.com/loader.js" data-resources-url="https://widgets.leadconnectorhq.com/chat-widget/loader.js" data-widget-id="6ac1820082099df3eebfeae6"></script>
@@ -702,7 +703,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
     <h1>You focus on patients. <i style="display:block">We’ll fill the calendar.</i></h1>
     <p class="sub">We answer every lead 24/7, follow up until they book, and run your website, ads and social, so your team can focus on delivering an exceptional experience in your practice.</p>
     <div class="ctas"><a class="btn solid" href="#audit" data-audit>Book a free growth audit</a><a class="btn ghost" href="/plans">See plans</a></div>
-    <a class="alt" href="#demo">▶ or watch a quick demo</a>
+    <a class="alt" href="#demo">▶ or watch a 90-second demo</a>
     <div class="trust"><span>Month to month</span><span>Cancel anytime</span><span>Keep your current software</span><span>No CRM migration</span></div>
   </div>
 
@@ -793,7 +794,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
         <div class="t">See everything SirenaFlow does, <i>in 90 seconds.</i></div>
       </div>
       <video id="dv" playsinline controls preload="none"></video>
-      <span class="dur" id="dur">1:30</span>
+      <span class="dur" id="dur">1:32</span>
     </div>
     <form class="gate" id="gate" novalidate>
       <label for="em">Enter your email to watch</label>
@@ -892,7 +893,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 f.addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('em').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){document.getElementById('err').textContent='Enter a valid email to watch.';return;}
  document.getElementById('poster').style.display='none';document.getElementById('dur').style.display='none';f.style.display='none';
- v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@72b0d44ebda291e0a357f1c8fbe123f92a99addb/new-site/video/demo-placeholder.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
+ v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@1bb659a59649bd5bbc7669499a038be189248cad/new-site/video/demo.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
 });
 v.addEventListener('ended',()=>{document.getElementById('after').style.display='flex';});}
 </script>
