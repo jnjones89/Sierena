@@ -893,7 +893,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 f.addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('em').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){document.getElementById('err').textContent='Enter a valid email to watch.';return;}
  document.getElementById('poster').style.display='none';document.getElementById('dur').style.display='none';f.style.display='none';
- v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@1bb659a59649bd5bbc7669499a038be189248cad/new-site/video/demo.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
+ v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@93e9f7629c1248c874dd09c1c4f4879e533cec43/new-site/video/demo.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
 });
 v.addEventListener('ended',()=>{document.getElementById('after').style.display='flex';});}
 </script>
