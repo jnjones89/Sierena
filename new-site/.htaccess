@@ -1,0 +1,16 @@
+# SirenaFlow clean URLs
+Options -MultiViews
+RewriteEngine On
+
+# /index.html -> /   and   /plans.html -> /plans
+RewriteCond %{THE_REQUEST} \s/index\.html[\s?#] [NC]
+RewriteRule ^index\.html$ / [R=301,L]
+RewriteCond %{THE_REQUEST} \s/plans\.html[\s?#] [NC]
+RewriteRule ^plans\.html$ /plans [R=301,L]
+
+# drop a trailing slash on the clean paths
+RewriteRule ^(plans|products|demo|how-it-works|about|faq)/$ /$1 [R=301,L]
+
+# serve the clean paths
+RewriteRule ^plans$ plans.html [L]
+RewriteRule ^(products|demo|how-it-works|about|faq)$ index.html [L]
