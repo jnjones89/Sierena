@@ -273,7 +273,7 @@ const SIDES=[
 let plan=null;const side={};
 const pEl=document.getElementById('plans'),sEl=document.getElementById('sides');
 pEl.innerHTML=PLANS.map(p=>'<div class="plan'+(p.pop?' pop':'')+'" id="p-'+p.k+'">'+(p.pop?'<div class="badge">Best value</div>':'')+
- '<div class="vid"><video src="/video/'+p.k+'.mp4" poster="/video/'+p.k+'.jpg" muted autoplay loop playsinline webkit-playsinline preload="metadata"></video><button class="play" data-v="'+p.k+'"><i>▶</i>Watch with sound · '+p.dur+'</button></div>'+
+ '<div class="vid"><video src="https://cdn.jsdelivr.net/gh/jnjones89/Sierena@72b0d44ebda291e0a357f1c8fbe123f92a99addb/new-site/video/'+p.k+'.mp4" poster="/video/'+p.k+'.jpg" muted autoplay loop playsinline webkit-playsinline preload="metadata"></video><button class="play" data-v="'+p.k+'"><i>▶</i>Watch with sound · '+p.dur+'</button></div>'+
  '<div class="pbody"><h3>'+p.n+'</h3><div class="tag">'+p.tag+'</div>'+(p.price==='TBD'?'<div class="price tbd">Custom pricing<small>Priced after your free growth audit</small></div>':'<div class="price">'+p.price+'<small>/mo</small></div>')+(p.save?'<div class="save">'+p.save+'</div>':'')+
  '<div class="who">'+p.who+'</div>'+(p.plus?'<div class="plus">'+p.plus+'</div>':'')+p.i.map(x=>'<div class="li">'+x+'</div>').join('')+'<div class="expect">What to expect: '+p.expect+'</div></div>'+
  '<div class="b"><button data-p="'+p.k+'">Choose '+p.n+'</button></div></div>').join('');
@@ -301,7 +301,7 @@ const vids=[...document.querySelectorAll('.vid video')];vids.forEach(v=>{v.muted
 const io=new IntersectionObserver(es=>es.forEach(x=>{const v=x.target;if(x.isIntersecting){const p=v.play();if(p&&p.catch)p.catch(()=>{});}else v.pause();}),{threshold:.4});
 vids.forEach(v=>io.observe(v));
 const vm=document.getElementById('vmodal'),vp=document.getElementById('vplayer');
-function openV(k){vids.forEach(v=>v.pause());vp.src='/video/'+k+'.mp4';vp.setAttribute('playsinline','');vp.muted=false;vm.classList.add('show');const p=vp.play();if(p&&p.catch)p.catch(()=>{});}
+function openV(k){vids.forEach(v=>v.pause());vp.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@72b0d44ebda291e0a357f1c8fbe123f92a99addb/new-site/video/'+k+'.mp4';vp.setAttribute('playsinline','');vp.muted=false;vm.classList.add('show');const p=vp.play();if(p&&p.catch)p.catch(()=>{});}
 function closeV(){vp.pause();vp.removeAttribute('src');vp.load();vm.classList.remove('show');}
 document.getElementById('vclose').onclick=closeV;vm.onclick=e=>{if(e.target===vm)closeV();};
 // booking modal

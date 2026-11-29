@@ -807,7 +807,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 
 <section class="founder2">
   <p class="kick c">A message from our founder</p>
-  <div class="fv"><video id="fvid" controls playsinline webkit-playsinline preload="metadata" poster="/video/founder-cover.jpg"><source src="/video/founder-message.mp4#t=0.1" type="video/mp4"></video></div>
+  <div class="fv"><video id="fvid" controls playsinline webkit-playsinline preload="metadata" poster="/video/founder-cover.jpg"><source src="https://cdn.jsdelivr.net/gh/jnjones89/Sierena@72b0d44ebda291e0a357f1c8fbe123f92a99addb/new-site/video/founder-message.mp4#t=0.1" type="video/mp4"></video></div>
   <a class="alt2" href="#how">See how SirenaFlow works →</a>
 </section>
 
@@ -892,7 +892,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 f.addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('em').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){document.getElementById('err').textContent='Enter a valid email to watch.';return;}
  document.getElementById('poster').style.display='none';document.getElementById('dur').style.display='none';f.style.display='none';
- v.src='/video/demo-placeholder.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
+ v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@72b0d44ebda291e0a357f1c8fbe123f92a99addb/new-site/video/demo-placeholder.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
 });
 v.addEventListener('ended',()=>{document.getElementById('after').style.display='flex';});}
 </script>
