@@ -151,6 +151,11 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 .row2 input{flex:1;min-height:52px;font:16px Jost,sans-serif;border:1px solid #dcd9ea;border-radius:12px;padding:0 16px;color:var(--ink)}
 .row2 input:focus{outline:3px solid var(--lav2);border-color:var(--indigo)}
 .row2 .btn{min-height:52px;white-space:nowrap}
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gf input{min-height:52px;font:16px Jost,sans-serif;border:1px solid #dcd9ea;border-radius:12px;padding:0 16px;color:var(--ink);min-width:0}
+.gf input:focus{outline:3px solid var(--lav2);border-color:var(--indigo)}
+.gf .btn{min-height:52px;white-space:nowrap}
+@media(max-width:640px){.gf{grid-template-columns:1fr}}
 .micro{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
 .err{color:#b42318;font-size:13px;margin-top:8px;min-height:1em}
 .after{display:none;padding:20px 22px;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
@@ -712,7 +717,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
   <div class="copy">
     <p class="eyebrow">SirenaFlow · Your done-for-you digital back office</p>
     <h1>You focus on patients. <i style="display:block">We’ll fill the calendar.</i></h1>
-    <p class="sub">Your done-for-you digital back office. We help patients find you, book with you and come back, and every step has an owner.</p>
+    <p class="sub">We help patients find you, book with you and come back, and every step has an owner.</p>
     <div class="ctas"><a class="btn solid" href="#audit" data-audit>Book a free growth audit</a><a class="btn ghost" href="/plans">See plans</a></div>
     <a class="alt" href="#demo">▶ or watch the demo first</a>
     <div class="trust"><span>Month to month</span><span>Cancel anytime</span><span>Keep your current software</span><span>No CRM migration</span></div>
@@ -817,9 +822,14 @@ small{display:block;color:#8a8a95;font-size:10.5px}
       <span class="dur" id="dur">3:42</span>
     </div>
     <form class="gate" id="gate" novalidate>
-      <label for="em">Enter your email to watch</label>
-      <div class="row2"><input id="em" type="email" placeholder="you@yourpractice.com" autocomplete="email"><button class="btn solid" type="submit">▶ Watch now</button></div>
-      <div class="micro"><span>Plays instantly. No sales call.</span></div>
+      <label>Tell us where to send it. The demo plays right here.</label>
+      <div class="gf">
+        <input id="gn" type="text" placeholder="Your name" autocomplete="name" aria-label="Your name">
+        <input id="gp" type="text" placeholder="Practice name" autocomplete="organization" aria-label="Practice name">
+        <input id="em" type="email" placeholder="you@yourpractice.com" autocomplete="email" aria-label="Email">
+        <button class="btn solid" type="submit">▶ Watch now</button>
+      </div>
+      <div class="micro"><span>Plays instantly. We'll send you a few helpful follow-ups. Unsubscribe anytime.</span></div>
       <div class="err" id="err"></div>
     </form>
     <div class="after" id="after"><b>Want this for your practice?</b><a class="btn solid" href="#audit" data-audit>Book a free growth audit</a></div>
@@ -913,12 +923,17 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 </footer>
 
 <script>
-{const f=document.getElementById('gate'),v=document.getElementById('dv');
-f.addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('em').value.trim();
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){document.getElementById('err').textContent='Enter a valid email to watch.';return;}
+{const f=document.getElementById('gate'),v=document.getElementById('dv'),HOOK='https://services.leadconnectorhq.com/hooks/sR58k68dGcC4kxfeJudZ/webhook-trigger/80f8a1e9-c5db-4320-9a60-f9c9785f16b1';let lead=null;
+const send=(ev)=>{if(!lead)return;try{fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},lead,{event:ev,page:location.href})),keepalive:true}).catch(()=>{});}catch(e){}};
+f.addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('gn').value.trim(),pr=document.getElementById('gp').value.trim(),m=document.getElementById('em').value.trim(),er=document.getElementById('err');
+ if(!n){er.textContent='Enter your name to watch.';return;}
+ if(!pr){er.textContent='Enter your practice name to watch.';return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){er.textContent='Enter a valid email to watch.';return;}
+ const parts=n.split(/\s+/);lead={first_name:parts[0],last_name:parts.slice(1).join(' '),full_name:n,email:m,practice_name:pr,source:'Website demo'};send('demo_started');
  document.getElementById('poster').style.display='none';document.getElementById('dur').style.display='none';f.style.display='none';
  v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@d6dbb85cb415a5b89ff4861d98703fdcc4316d03/new-site/video/demo.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
 });
+let done=false;v.addEventListener('ended',()=>{if(!done){done=true;send('demo_completed');}});
 v.addEventListener('ended',()=>{document.getElementById('after').style.display='flex';});}
 </script>
 
