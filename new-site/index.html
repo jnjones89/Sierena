@@ -684,6 +684,17 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 
 .fv{aspect-ratio:auto!important;height:0;padding-top:56.25%}.fv video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
 .player .screen{aspect-ratio:auto!important;height:0;padding-top:56.25%}.player .screen video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}.player .screen .poster{background:url(/video/demo-poster.jpg) center/cover}.player .screen .poster:before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.78)}.player .screen .poster>*{position:relative}
+.own2{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:900px;margin:0 auto}
+.oq{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px 26px;box-shadow:0 24px 50px -34px rgba(27,31,75,.35)}
+.oq span{font:500 11px Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--indigo)}
+.oq p{font-family:'Playfair Display',serif;font-size:22px;line-height:1.35;margin:10px 0 0;color:var(--navy,#1b1f4b)}
+.ownl{max-width:760px;margin:26px auto 0;text-align:center;font-size:17px;line-height:1.6;color:#55556b}
+.ownl b{color:var(--navy,#1b1f4b);font-weight:600}
+.mega .mev{grid-column:1/-1;display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+.mega .mev small{margin:0}
+.mega .mev a{padding:6px 8px}
+.addr{display:block;margin-top:6px;opacity:.85}
+@media(max-width:760px){.own2{grid-template-columns:1fr}.oq p{font-size:19px}}
 </style>
 <script src="https://link.msgsndr.com/js/form_embed.js" defer></script>
 <script src="https://widgets.leadconnectorhq.com/loader.js" data-resources-url="https://widgets.leadconnectorhq.com/chat-widget/loader.js" data-widget-id="6ac1820082099df3eebfeae6"></script>
@@ -701,9 +712,9 @@ small{display:block;color:#8a8a95;font-size:10.5px}
   <div class="copy">
     <p class="eyebrow">SirenaFlow · Your done-for-you digital back office</p>
     <h1>You focus on patients. <i style="display:block">We’ll fill the calendar.</i></h1>
-    <p class="sub">We answer every lead 24/7, follow up until they book, and run your website, ads and social, so your team can focus on delivering an exceptional experience in your practice.</p>
+    <p class="sub">Your done-for-you digital back office. We help patients find you, book with you and come back, and every step has an owner.</p>
     <div class="ctas"><a class="btn solid" href="#audit" data-audit>Book a free growth audit</a><a class="btn ghost" href="/plans">See plans</a></div>
-    <a class="alt" href="#demo">▶ or watch a 90-second demo</a>
+    <a class="alt" href="#demo">▶ or watch the demo first</a>
     <div class="trust"><span>Month to month</span><span>Cancel anytime</span><span>Keep your current software</span><span>No CRM migration</span></div>
   </div>
 
@@ -780,21 +791,30 @@ small{display:block;color:#8a8a95;font-size:10.5px}
   </div>
 </section>
 
+<section class="band" id="ownership">
+  <div class="head c"><p class="kick">The real problem</p><h2>Who owns <i>the next step?</i></h2></div>
+  <div class="own2">
+    <div class="oq"><span>Friday → Monday</span><p>Someone asks about a treatment on Friday. They still haven’t booked by Monday. Who owns the next step?</p></div>
+    <div class="oq"><span>After the visit</span><p>After a great visit, who gives that patient a reason to come back?</p></div>
+  </div>
+  <p class="ownl"><b>Most practices have follow-up. Few have ownership.</b> When every handoff has an owner, patients go from feeling like a number to “they really care about me.”</p>
+</section>
+
 <section class="band demo" id="demo">
   <div>
     <p class="kick">See it in action</p>
     <h2>Watch the demo. <i>No call needed.</i></h2>
-    <p class="lead2">A 90-second look at how we answer, book and grow your patients, so you can see exactly what you'd get before you ever talk to us.</p>
+    <p class="lead2">See how we help patients find you, book with you and come back, so you know exactly what you'd get before you ever talk to us.</p>
     <p class="nofee2">No contracts · No cancellation fees · No CRM migration</p>
   </div>
   <div class="player" id="player">
     <div class="screen">
       <div class="poster" id="poster">
         <div class="pbtn">▶</div>
-        <div class="t">See everything SirenaFlow does, <i>in 90 seconds.</i></div>
+        <div class="t">See the whole patient journey, <i>start to finish.</i></div>
       </div>
       <video id="dv" playsinline controls preload="none"></video>
-      <span class="dur" id="dur">1:32</span>
+      <span class="dur" id="dur">3:42</span>
     </div>
     <form class="gate" id="gate" novalidate>
       <label for="em">Enter your email to watch</label>
@@ -816,6 +836,11 @@ small{display:block;color:#8a8a95;font-size:10.5px}
   <p class="kick c">Works with the software you already use</p>
   <div class="logos"><span>Jane</span><span>Mindbody</span><span>Vagaro</span><span>Boulevard</span><span>Nextech</span><span>Zenoti</span><span class="more">+ most practice tools</span></div>
   <p class="note c">No CRM migration. No new logins for your team.</p>
+</section>
+
+<section class="band hcband" id="how">
+  <div class="head c"><p class="kick">How it works</p><h2>One patient journey. <i>Every handoff owned.</i></h2></div>
+  <div class="hcs"><div class="hc"><h3>Get found</h3><p>The right people discover your practice and know exactly how to book: your website, ads and social, depending on your plan.</p><span class="hcn">1</span></div><div class="hc"><h3>Get booked</h3><p>Every inquiry answered within 60 seconds and followed up until booked. Confirmations, reminders and deposits hold the spot.</p><span class="hcn">2</span></div><div class="hc"><h3>Come back</h3><p>Reviews after the visit, rebooking when treatment is due, and past patients brought back.</p><span class="hcn">3</span></div><div class="hc"><h3>Every month, together</h3><p>We review what happened with you, fix what’s slipping and grow what’s working.</p><span class="hcn">↻</span></div></div>
 </section>
 
 <section class="band" id="everything">
@@ -841,18 +866,15 @@ small{display:block;color:#8a8a95;font-size:10.5px}
   </div>
 </section>
 
-<section class="band hcband" id="how">
-  <div class="head c"><p class="kick">How it works</p><h2>Four steps to <i>a fuller calendar.</i></h2></div>
-  <div class="hcs"><div class="hc"><h3>Free growth audit</h3><p>We look at how leads reach you today, from calls and DMs to your website and ads, and show you where patients are slipping through.</p><span class="hcn">1</span></div><div class="hc"><h3>Your custom plan</h3><p>Start with Core and add what you need: website, social media, email and text, or ads. We set it all up on the software you already use.</p><span class="hcn">2</span></div><div class="hc"><h3>We fill your calendar</h3><p>Every lead is answered in seconds and followed up until they book, while reminders and payments run in the background.</p><span class="hcn">3</span></div><div class="hc"><h3>Review &amp; grow</h3><p>Every month we go over your numbers with you, fix what’s slipping and scale what’s working.</p><span class="hcn">4</span></div></div>
-</section>
+
 
 
 <section class="band" id="plans">
   <div class="head c"><p class="kick">Plans</p><h2>Start with what you need. <i>Grow from there.</i></h2></div>
   <div class="plans3">
-    <div class="pl"><h3>Core</h3><p>Turn leads into confirmed bookings. Website included.</p><div class="pp">$897<small>/mo</small></div><a class="btn ghost" href="/plans">See what's included</a></div>
-    <div class="pl best"><span class="bv">Best value</span><h3>Growth</h3><p>More new patients, and every one booked.</p><div class="pp ph2">Custom pricing</div><a class="btn solid" href="/plans">See what's included</a></div>
-    <div class="pl"><h3>Partner</h3><p>One partner for everything.</p><div class="pp ph2">Custom pricing</div><a class="btn ghost" href="/plans">See what's included</a></div>
+    <div class="pl"><h3>Core</h3><p><b>Get booked + Come back.</b> Every inquiry booked, every patient brought back.</p><div class="pp">$897<small>/mo</small></div><a class="btn ghost" href="/plans">See what's included</a></div>
+    <div class="pl best"><span class="bv">Best value</span><h3>Growth</h3><p><b>+ Get found.</b> More new patients, and every one booked.</p><div class="pp ph2">Custom pricing</div><a class="btn solid" href="/plans">See what's included</a></div>
+    <div class="pl"><h3>Partner</h3><p><b>The whole journey, owned with you.</b> Everything included.</p><div class="pp ph2">Custom pricing</div><a class="btn ghost" href="/plans">See what's included</a></div>
   </div>
   <p class="note c" style="margin-top:20px">Every plan is month to month. Cancel anytime, no fees. Need just one thing? <a href="/plans" style="color:var(--indigo);border-bottom:1px solid">Order à la carte</a>.</p>
 </section>
@@ -865,8 +887,10 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 <section class="band" id="faq">
   <div class="head c"><p class="kick">Questions</p><h2>Good to <i>know.</i></h2></div>
   <div class="faq">
-    <details><summary>Do we have to switch our software?</summary><p>No. We work on top of the booking system and CRM you already use. No migration, no new logins for your team.</p></details>
-    <details><summary>Is there a contract?</summary><p>No. Every plan is month to month and you can cancel anytime with no cancellation fees.</p></details>
+    <details><summary>We already have a CRM. Do we need to switch?</summary><p>No. Keep it. We run the work on top of the booking system and CRM you already use. No migration, no new logins for your team.</p></details>
+    <details><summary>Will it sound robotic?</summary><p>No. Every reply is written in your practice’s voice, and a real SirenaFlow team steps in whenever judgment is needed.</p></details>
+    <details><summary>Will it work for a practice like mine?</summary><p>We work with med spas, dental, chiropractic, wellness, and plastic &amp; cosmetic surgery practices. Your free growth audit shows exactly where we’d start.</p></details>
+    <details><summary>Am I locked in?</summary><p>No. Every plan is month to month. Cancel anytime, with no cancellation fees.</p></details>
     <details><summary>How fast can we go live?</summary><p>Core is typically live in about 7 days after your kickoff call. Websites take up to 10 to 14 days.</p></details>
     <details><summary>Is it AI or real people?</summary><p>Both. Replies go out instantly in your practice's voice, and a real SirenaFlow team builds, monitors and improves everything every month.</p></details>
     <details><summary>What happens on the free growth audit?</summary><p>We look at how leads reach you today: calls, DMs, forms, your website and ads. Then we show you exactly where bookings are slipping and what would fix it.</p></details>
@@ -884,7 +908,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 <footer class="foot2">
   <div><div class="logo">Sirena<i>Flow</i></div><small>The done-for-you digital back office for aesthetic, wellness &amp; cosmetic surgery practices</small></div>
   <div class="fl2"><a href="#how">How it works</a><a href="/plans">Plans</a><a href="#audit" data-audit>Free growth audit</a><a href="#about">About</a></div>
-  <div class="fl2"><span>hello@sirenaflow.com</span><span>(866) 655-3976</span></div>
+  <div class="fl2"><span>hello@sirenaflow.com</span><span>(866) 655-3976</span><span class="addr">SirenaFlow LLC · 8401 Mayland Dr #12095, Richmond, VA 23294</span></div>
   <div class="legal">© 2026 SirenaFlow LLC · <a href="/privacy-policy.html">Privacy</a> · <a href="/terms.html">Terms</a></div>
 </footer>
 
@@ -893,7 +917,7 @@ small{display:block;color:#8a8a95;font-size:10.5px}
 f.addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('em').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){document.getElementById('err').textContent='Enter a valid email to watch.';return;}
  document.getElementById('poster').style.display='none';document.getElementById('dur').style.display='none';f.style.display='none';
- v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@93e9f7629c1248c874dd09c1c4f4879e533cec43/new-site/video/demo.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
+ v.src='https://cdn.jsdelivr.net/gh/jnjones89/Sierena@d6dbb85cb415a5b89ff4861d98703fdcc4316d03/new-site/video/demo.mp4';v.style.display='block';const p=v.play();if(p&&p.catch)p.catch(()=>{});
 });
 v.addEventListener('ended',()=>{document.getElementById('after').style.display='flex';});}
 </script>
@@ -907,11 +931,12 @@ v.addEventListener('ended',()=>{document.getElementById('after').style.display='
  px:'<span class="blob" style="background:#e2f2ea;right:-40px;top:-50px"></span><div class="snap" style="left:12px;top:12px;width:60%;padding:10px 12px"><div class="steps"><span class="dn">✓ Details</span><span class="dn">✓ Consent</span><span class="on2">3 Deposit</span></div><div class="fld"><small>Full name</small>Sofia Martinez</div><div class="f2"><div class="fld"><small>Date of birth</small>04/12/1991</div><div class="fld"><small>Treatment</small>HydraFacial</div></div><div class="cons">☑ I have read and agree to the consent form</div><div class="sig">Sofia Martinez</div><small style="color:var(--muted);font-size:8.5px">Signed electronically · Nov 24, 2026</small></div><div class="snap fl" style="right:8px;bottom:10px;width:38%;padding:10px 11px"><div class="paid">✓</div><b style="font-size:11px">Payment received</b><div class="amt">$50.00</div><small>Deposit · Thu 3:30 PM consult</small><small>Visa •• 4417</small></div>'
 };
 SCN.core='<span class="blob" style="background:#dcebfd;left:-40px;top:-50px"></span><div class="snap" style="left:12px;top:12px;width:62%;padding:9px 11px"><div style="text-align:center;font-size:10px;color:#8a8a95;border-bottom:1px solid #f0f0f2;padding-bottom:6px"><b style="color:#111;display:block;font-size:11px">Jasmine R.</b>Text Message · 9:42 PM</div><div style="color:#ff3b30;font-size:9.5px;text-align:center;margin:6px 0">✆ Missed call · 9:42 PM</div><div style="background:#0a84ff;color:#fff;border-radius:14px;border-bottom-right-radius:4px;padding:6px 9px;font-size:10.5px;margin-left:auto;width:fit-content;max-width:88%">Sorry we missed you! Want to book a consult?</div><div style="background:#e9e9eb;border-radius:14px;border-bottom-left-radius:4px;padding:6px 9px;font-size:10.5px;margin-top:5px;width:fit-content">Yes! Thursday after 3?</div></div><div class="chip fl" style="right:10px;bottom:16px">✓ Booked<small>Thu 3:30 PM · Reminder set</small></div>';
-const IC={replies:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8l.9 1.9 2.1.3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 10.2l2.1-.3z"/></svg>',leads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>',inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>',sched:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>',remind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L2 6M19 3l3 3"/></svg>',pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.8 0-3 .9-3 2.1 0 2.9 6 1.5 6 4.5 0 1.3-1.3 2.2-3 2.2-1.5 0-2.7-.7-3.1-1.8M12 6v1.6M12 16.4V18"/></svg>',web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="6" cy="6.5" r=".5"/><circle cx="8" cy="6.5" r=".5"/><path d="M7 13h6M7 16h4"/></svg>',ads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',soc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg>',email:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',calls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>'};
-const GR=[['Leads → confirmed bookings',[['replies','24/7 replies in your brand voice','Every call, DM, chat and form answered in seconds.','Every plan'],['leads','Lead management & follow-up','Every lead tracked and followed up until booked.','Every plan'],['inbox','SMS & email messaging','Texts, DMs and emails in one shared inbox.','Every plan']]],
-['Book & keep',[['sched','Scheduling','Online booking that syncs with your calendar.','Every plan'],['remind','Appointment reminders','Confirmations, reminders and no-show recovery.','Every plan'],['pay','Patient experience','Intake, deposits & payments: digital forms, text-to-pay and deposits.','Add-on']]],
-['Grow',[['web','Website development & management','A site built to book, hosted and updated for you.','Basic in every plan'],['ads','Ads & lead generation','Meta and Google campaigns that bring in new patients.','Growth & Partner, or add to Core'],['soc','Social media management','Posts, reels, comments and DMs, every month.','Add-on'],['email','Email & text marketing','Newsletters, promos and seasonal campaigns.','Growth & Partner, or add-on']]],
-['Partner',[['stats','Analytics & reporting','See leads, bookings and revenue in one report.','Every plan'],['calls','Optimization calls','Monthly calls with your account success manager.','Every plan']]]];
+const IC={reviews:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 7.5l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z"/></svg>',rebook:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',strat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M17 4l2-1M19 7h2"/></svg>',target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',rev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5" y="12" width="3" height="6"/><rect x="10.5" y="8" width="3" height="10"/><rect x="16" y="4" width="3" height="14"/></svg>',rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/></svg>',launch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4l3 .5 9 4.5V5L7 9.5z"/><path d="M7 14.5L8.5 20h2.5l-1-5"/><path d="M19 9.5a3 3 0 0 1 0 5"/></svg>',replies:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8l.9 1.9 2.1.3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 10.2l2.1-.3z"/></svg>',leads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>',inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>',sched:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>',remind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L2 6M19 3l3 3"/></svg>',pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.8 0-3 .9-3 2.1 0 2.9 6 1.5 6 4.5 0 1.3-1.3 2.2-3 2.2-1.5 0-2.7-.7-3.1-1.8M12 6v1.6M12 16.4V18"/></svg>',web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="6" cy="6.5" r=".5"/><circle cx="8" cy="6.5" r=".5"/><path d="M7 13h6M7 16h4"/></svg>',ads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',soc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg>',email:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',calls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>'};
+const GR=[['Get found',[['web','Website development & management','A site built to book, hosted and updated for you.','Basic in every plan, custom on Partner'],['ads','Ads & lead generation','Meta and Google campaigns that bring in new patients.','Growth & Partner, or add to Core'],['soc','Social media management','Posts, reels, comments and DMs, every month.','Partner, or add-on']]],
+['Get booked',[['replies','24/7 replies in your brand voice','Every call, DM, chat and form answered in seconds.','Every plan'],['leads','Lead management & follow-up','Every lead tracked and followed up until booked.','Every plan'],['inbox','SMS & email messaging','Texts, DMs and emails in one shared inbox.','Every plan'],['sched','Scheduling','Online booking that syncs with your calendar.','Every plan'],['remind','Reminders & deposits','Confirmations, reminders, booking deposits and no-show recovery.','Every plan'],['pay','Patient experience','Digital intake, e-sign, text-to-pay and surveys.','Partner, or add-on']]],
+['Come back',[['rebook','Rebooking & reactivation','Patients rebooked on schedule, past patients brought back.','Every plan'],['reviews','Reviews & referrals','Google and Yelp review and referral requests after every visit.','Every plan'],['email','Email & text marketing','Newsletters, promos and seasonal campaigns.','Growth & Partner, or add-on']]],
+['Partner',[['strat','Dedicated growth strategist','Weekly calls, a 30/60/90 plan and a direct line to your team.','Partner'],['target','Booked-patient target','A clear monthly goal, set from your audit and tracked every month.','Partner'],['rev','Revenue by source','Your cost per booked patient, for every channel.','Partner'],['rep','Reputation management','We reply to every Google review for you.','Partner'],['launch','Campaigns & launches','A new treatment, provider or patient event every quarter.','Partner']]]];
+const EV=[['stats','Analytics & reporting','See leads, bookings and revenue in one report.','Every plan'],['calls','Strategy calls','Monthly on Core, twice a month on Growth, weekly on Partner.','Every plan']];
 SCN.replies=SCN.core;
 SCN.leads='<span class="blob" style="background:#e4e8fb;left:-40px;top:-40px"></span><div class="snap pipe" style="left:10px;right:10px;top:12px"><div class="ph3"><b>Leads</b><small>Juniper Glow · This week</small><span class="srch">⌕ Search</span></div><div class="cols">'+[['New',['Sofia M.','HydraFacial','2m','#0866ff'],['Dana K.','Botox','14m','#e1306c']],['Followed up',['Ari P.','Laser hair','Day 2','#25a244'],['Lena T.','Filler','Day 5','#e1306c']],['Booked',['Jasmine R.','Consult · Thu 3:30','✓','#2f8f6b'],['Maria L.','Facial · Fri 11','✓','#2f8f6b']]].map(c=>'<div class="col"><small>'+c[0]+' · '+(c.length-1)+'</small>'+c.slice(1).map(x=>'<div class="lc"><b>'+x[0]+'</b><span>'+x[1]+'</span><i style="background:'+x[3]+'"></i><em>'+x[2]+'</em></div>').join('')+'</div>').join('')+'</div></div><div class="chip fl" style="right:12px;bottom:10px">⚡ Avg. reply time<small>42 seconds</small></div>';
 SCN.inbox='<span class="blob" style="background:#e7f3ec;right:-40px;top:-40px"></span><div class="snap ibx" style="left:10px;right:10px;top:12px"><div class="ph3"><b>Conversations</b><small>All channels</small><span class="tabs"><u>All</u> Unread</span></div>'+[['SM','#0a84ff','Sofia M.','Text','Perfect, see you Thursday!','2m',1],['DK','#e1306c','dana.k','Instagram','Do you do lip flips?','9m',1],['AP','#1a73e8','Ari P.','Email','Re: Laser package pricing','1h',0],['LT','#1877f2','Lena T.','Facebook','Is parking free?','3h',0]].map(r=>'<div class="cv"><span class="cav" style="background:'+r[1]+'">'+r[0]+'</span><div><b>'+r[2]+'</b><small><span class="chn">'+r[3]+'</span> '+r[4]+'</small></div><em>'+r[5]+'</em>'+(r[6]?'<i class="dot2"></i>':'')+'</div>').join('')+'</div>';
@@ -924,6 +949,15 @@ SCN.calls='<span class="blob" style="background:#e2ebfd;left:-40px;bottom:-50px"
 const PH=k=>'<div class="shp" style="background-image:url(/img/w_'+k+'.jpg)"></div>';
 const ios=(head,msgs)=>'<div class="ios2"><div class="ih"><span class="iav">'+head[0]+'</span><b>'+head[1]+'</b><small>'+head[2]+'</small></div>'+msgs.map(m=>m[0]==='x'?'<div class="imiss">'+m[1]+'</div>':'<div class="bb '+(m[0]==='o'?'me':'th')+'">'+m[1]+'</div>').join('')+'</div>';
 const SH={
+reviews:PH('facial')+'<div class="ov" style="right:28px;top:28px;width:300px">'+ios(['JG','Juniper Glow','Text Message · Today 4:12 PM'],[['i','Thanks for visiting Juniper Glow today, Maria! Would you leave us a quick review? Reply STOP to opt out.'],['o','Done! Loved it 💕']])+'</div><div class="ov" style="left:24px;bottom:24px;width:250px;padding:12px 14px"><span style="color:#f4b400">★★★★★</span> <b>Maria G.</b><div style="margin-top:4px">So easy to book, and the team was amazing!</div><small class="cl">New Google review</small></div>',
+
+rebook:PH('facial2')+'<div class="ov" style="right:28px;top:28px;width:300px">'+ios(['JG','Juniper Glow','Text Message · Mon 11:05 AM'],[['i','Hi Maria! It has been about 12 weeks since your last Botox visit. Want us to save you a spot next week?'],['o','Yes please! Tuesday?'],['i','Tuesday at 2:00 PM is yours ✨ Reply STOP to opt out.']])+'</div><div class="ov" style="left:24px;bottom:24px;width:210px;padding:12px 14px"><small class="cl">Reactivation · November</small><div class="bigk">31</div><small class="cl">past patients rebooked</small></div>',
+strat:PH('room')+'<div class="ov" style="left:24px;top:24px;width:340px;padding:12px 14px"><div class="oh"><b>Your 30/60/90 plan</b><span class="pill3">Weekly call · Tue 9 AM</span></div><div style="line-height:1.9"><div>✓ <b>Day 30</b> · Every lead answered in 60 seconds</div><div>✓ <b>Day 60</b> · Holiday campaign live, 2 new offers</div><div>○ <b>Day 90</b> · 20 new consults a month</div></div></div><div class="tag2" style="right:30px;bottom:30px">💬 Direct line to your strategist</div>',
+target:PH('pt')+'<div class="ov" style="right:24px;bottom:24px;width:300px;padding:14px 16px"><small class="cl">Booked-patient target · November</small><div class="bigk">17 <span style="font-size:15px;color:#6b6b74;font-weight:500">of 20 new consults</span></div><div class="bar3"><i style="display:block;height:6px;border-radius:3px;background:#4b4fb8;width:85%"></i></div><small class="cl" style="display:block;margin-top:8px">On track · 9 days left in the month</small></div>',
+rev:PH('reception')+'<div class="ov wide" style="right:22px;bottom:22px;width:420px"><div class="oh"><b>Revenue by source</b><small class="cl">November</small><span class="pill3">30 days</span></div>'+[['Google ads','$4,820','$41'],['Instagram ads','$3,960','$38'],['Reactivation','$6,150','$9'],['Website & SEO','$2,740','$0']].map(r=>'<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f4f4f6"><b style="font-weight:600">'+r[0]+'</b><span>'+r[1]+' booked</span><span class="cl">'+r[2]+' / patient</span></div>').join('')+'</div>',
+rep:PH('glow')+'<div class="ov" style="left:24px;top:24px;width:340px;padding:12px 14px"><div class="oh"><b>Google reviews</b><small class="cl">Juniper Glow</small><span class="pill3">4.9 ★</span></div><div><span style="color:#f4b400">★★★★★</span> <b>Sofia M.</b> <small class="cl">2 days ago</small></div><div style="margin:4px 0 10px">Loved my HydraFacial, the team was amazing!</div><div style="background:#f6f5fc;border-radius:8px;padding:8px 10px"><b>Response from the owner</b><div>Thank you, Sofia! We can’t wait to see you again ✨</div></div></div><div class="tag2" style="right:30px;bottom:30px">✓ Every review answered</div>',
+launch:PH('inject')+'<div class="ov" style="right:24px;top:24px;width:300px;padding:12px 14px"><div class="oh"><b>Q1 launch · Injectable night</b><span class="succ">● Live</span></div><div style="line-height:1.9"><div>✓ Event page and RSVP form</div><div>✓ Invites to 1,840 patients</div><div>✓ Reminders and deposits</div></div></div><div class="ov" style="left:24px;bottom:24px;width:200px;padding:12px 14px"><small class="cl">RSVPs</small><div class="bigk">46</div><small class="cl">seats booked</small></div>',
+
 replies:PH('phone')+'<div class="ov" style="right:28px;top:28px;width:300px">'+ios(['JR','Jasmine R.','Text Message · Today 9:42 PM'],[['x','✆ Missed call · 9:42 PM'],['o','Hi Jasmine! Sorry we missed you at Juniper Glow. Want to book a consult this week?'],['i','Yes! Thursday after 3?'],['o','Thursday at 3:30 works. You\'re all set ✨']])+'</div><div class="tag2 g" style="right:40px;bottom:30px">✓ Booked · Thu 3:30 PM</div>',
 leads:PH('reception')+'<div class="ov wide" style="right:22px;bottom:22px;width:470px"><div class="oh"><b>Leads</b><small>This week</small><span class="pill3">⌕ Search</span></div><div class="pcols">'+[['New',[['Sofia M.','HydraFacial','2m','#0866ff'],['Dana K.','Botox','14m','#e1306c']]],['Followed up',[['Ari P.','Laser hair','Day 2','#25a244'],['Lena T.','Filler','Day 5','#e1306c']]],['Booked',[['Jasmine R.','Thu 3:30 PM','✓','#2f8f6b'],['Maria L.','Fri 11:00 AM','✓','#2f8f6b']]]].map(c=>'<div><small class="cl">'+c[0]+' · 2</small>'+c[1].map(x=>'<div class="lc2" style="border-left-color:'+x[3]+'"><b>'+x[0]+'</b><span>'+x[1]+'</span><em>'+x[2]+'</em></div>').join('')+'</div>').join('')+'</div></div><div class="tag2" style="left:24px;top:24px">⚡ Avg. reply time · 42 sec</div>',
 inbox:PH('glow')+'<div class="ov" style="right:24px;top:24px;width:360px"><div class="oh"><b>Conversations</b><small>All channels</small></div>'+[['SM','#0a84ff','Sofia M.','Text','Perfect, see you Thursday!','2m',1],['DK','#e1306c','dana.k','Instagram','Do you do lip flips?','9m',1],['AP','#1a73e8','Ari P.','Email','Re: Laser package pricing','1h',0],['LT','#1877f2','Lena T.','Facebook','Is parking free?','3h',0]].map(r=>'<div class="cv2"><span class="cav2" style="background:'+r[1]+'">'+r[0]+'</span><div><b>'+r[2]+'</b><small><span class="chn2">'+r[3]+'</span> '+r[4]+'</small></div><em>'+r[5]+'</em>'+(r[6]?'<i></i>':'')+'</div>').join('')+'</div>',
@@ -941,17 +975,24 @@ const DESC={replies:'Every call, Instagram or Facebook DM, website chat and form
 leads:'Every inquiry lands in one pipeline and gets followed up on a set schedule until it books. You can see exactly where each lead stands, and nothing slips through the cracks.',
 inbox:'Texts, DMs and emails from every channel come into one shared inbox, so your team answers from one place instead of five apps.',
 sched:'Patients book online in a few taps, synced with the calendar and providers you already use. New bookings show up instantly with no double entry.',
-remind:'Automatic confirmations and reminders cut no-shows, and when someone does miss, we reach out to rebook them the same day.',
-pay:'Collect deposits, send text-to-pay links and handle digital intake and e-sign before the visit, so checkout takes seconds.',
+remind:'Automatic confirmations and reminders cut no-shows, a booking deposit holds every appointment, and when someone does miss, we reach out to rebook them the same day.',
+reviews:'After every visit we ask happy patients for a Google or Yelp review and a referral, automatically and in your practice’s voice.',
+rebook:'We rebook patients when their next treatment is due and reach out to past patients and old leads with offers that bring them back, so nobody is forgotten.',
+pay:'Digital intake and e-sign before the visit, text-to-pay links after it, and a quick survey so you hear how every visit went. Checkout takes seconds.',
 web:'A fast, beautiful site built to turn visitors into booked consults, with online booking, treatment pages and reviews. Hosted and updated for you whenever you need a change.',
 ads:'Meta and Google campaigns built around the treatments you want to sell, with a landing page for each offer, retargeting and call tracking, so you see exactly what each dollar books.',
 soc:'Done-for-you posts, reels and stories on a set monthly calendar, plus comments and DMs handled so every interested follower gets a reply.',
 email:'Monthly newsletters, text promos and seasonal campaigns to your patient list that fill slow days and bring people back.',
 stats:'One clear monthly report: leads, booked appointments, reply times and where your best patients come from. Numbers you can act on, not vanity metrics.',
-calls:'Every month you meet with your account success manager to review results, plan promos and decide what to improve next.'};
+calls:'Regular calls to review results, plan promos and decide what to improve next: once a month on Core, twice a month on Growth and every week on Partner.',
+strat:'One strategist who knows your practice, meets with you every week, builds your 30/60/90 plan and is your direct line to the team.',
+target:'On your audit we set a booked-patient target together. It goes into your 30/60/90 plan, and we track it with you every month.',
+rev:'See which channel books your patients and what each one costs, from ads to reactivation, so every dollar goes where it works.',
+rep:'We reply to every Google review in your practice’s voice, thank happy patients and handle unhappy ones quickly.',
+launch:'Each quarter we plan and run one campaign: a new treatment, a new provider or a patient event, with the page, invites and reminders built for you.'};
 
-const flat=GR.flatMap(g=>g[1]);
-document.getElementById('mega').innerHTML=GR.map(g=>'<div><small>'+g[0]+'</small>'+g[1].map(p=>'<a href="#products" data-k="'+p[0]+'"><span class="i">'+IC[p[0]]+'</span><div><b>'+p[1]+'</b><span>'+p[2]+'</span></div></a>').join('')+'</div>').join('');
+const flat=GR.flatMap(g=>g[1]).concat(EV);
+document.getElementById('mega').innerHTML=GR.map(g=>'<div><small>'+g[0]+'</small>'+g[1].map(p=>'<a href="#products" data-k="'+p[0]+'"><span class="i">'+IC[p[0]]+'</span><div><b>'+p[1]+'</b><span>'+p[2]+'</span></div></a>').join('')+'</div>').join('')+'<div class="mev"><small>Every plan</small>'+EV.map(p=>'<a href="#products" data-k="'+p[0]+'"><span class="i">'+IC[p[0]]+'</span><div><b>'+p[1]+'</b></div></a>').join('')+'</div>';
 const pm=document.getElementById('prodm'),pmb=document.getElementById('prodb');
 pmb.addEventListener('click',()=>{const o=pm.classList.toggle('open');pmb.setAttribute('aria-expanded',o);});
 document.getElementById('mega').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();pm.classList.remove('open');openP(a.dataset.k);});
