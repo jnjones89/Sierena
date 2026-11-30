@@ -1,0 +1,32 @@
+{
+ "core": [
+  ["open",  "You're with a patient. And right now, someone else is trying to book with you."],
+  ["leak",  "Most practices don't have a lead problem. They have a leak problem. Missed calls. Slow replies. No-shows. And past patients nobody calls back."],
+  ["seal",  "Core seals all four. And we run it for you."],
+  ["reply", "Every call, DM, chat and form gets a reply within sixty seconds, day or night, in your practice's voice. Then we follow up until they book."],
+  ["keep",  "Confirmations, reminders and a booking deposit hold every appointment. Missed visits get rebooked, and past patients come back."],
+  ["track", "Plus review and referral requests after every visit, a booking website, and a monthly report and results call."],
+  ["end",   "No contracts, and you keep the software you already use. Book a free growth audit, and we'll show you where your patients are leaking."]
+ ],
+ "growth": [
+  ["open",   "Ready for more new patients? Here's the catch."],
+  ["leak",   "Most practices pour money into ads while leads leak out the bottom. That's why Growth starts with everything in Core."],
+  ["core",   "Every lead answered within sixty seconds and followed up until booked. Reminders, deposits, rebooking and reviews."],
+  ["ads",    "Then we bring more patients in. Meta and Google ads, done for you, with a landing page for each campaign, retargeting and call tracking."],
+  ["flow",   "Every lead those ads bring in goes straight into Core, so you pay for patients, not just clicks."],
+  ["promo",  "Monthly email and text promos and seasonal campaigns keep your past patients coming back."],
+  ["calls",  "And twice a month, we meet with you to review what's booking, and what to push next."],
+  ["end",    "Only need one piece? Pick just what you need. Or book a free growth audit, and we'll map your plan together."]
+ ],
+ "partner": [
+  ["open",   "You're the provider and the owner. So who's running your growth?"],
+  ["pain",   "Marketing, the front desk, strategy. It can't all sit on your shoulders. That's what Partner is for."],
+  ["incl",   "You get everything in Growth. Every lead answered and booked, plus ads and promos that bring more patients in."],
+  ["all",    "Then everything else is included. Social media, patient experience, a full custom website, and more ad spend managed. Nothing a la carte."],
+  ["strat",  "A dedicated strategist meets with you every week, builds your thirty, sixty, ninety day plan, and sets a booked patient target from your audit."],
+  ["rev",    "You see what every channel books, and what each new patient costs, so every dollar goes where it works."],
+  ["rep",    "We reply to every Google review, and launch one campaign every quarter. A new treatment, a new provider, or a patient event."],
+  ["audit",  "Every quarter, we audit your back office and watch your competitors, while ongoing S E O keeps you found first, even in A I search."],
+  ["end",    "Your growth department, without the hires. Book a free growth audit, and let's build your plan."]
+ ]
+}
