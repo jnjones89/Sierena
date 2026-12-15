@@ -1074,6 +1074,7 @@ function closeA(){amod.classList.remove('open');amod.setAttribute('aria-hidden',
 document.addEventListener('click',e=>{const a=e.target.closest('[data-audit]');if(a){e.preventDefault();closeP();openA();}});
 amod.addEventListener('click',e=>{if(e.target===amod||e.target.closest('.pmx'))closeA();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&amod.classList.contains('open'))closeA();});
+if(location.hash==='#audit')openA();window.addEventListener('hashchange',()=>{if(location.hash==='#audit')openA();});
 
 
 (function(){const b=document.getElementById('burger'),m=document.getElementById('mmenu');if(!b||!m)return;
